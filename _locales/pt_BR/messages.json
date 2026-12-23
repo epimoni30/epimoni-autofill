@@ -452,7 +452,7 @@
     "message": "1 análise por dia na conta gratuita."
   },
   "panel_tier_spent": {
-    "message": "Análise já usada. A próxima em $MINUTES$ min.",
+    "message": "Análise já usada. A próxima em $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"
@@ -493,7 +493,7 @@
     "message": "1 análise por dia (conta gratuita)"
   },
   "popup_tier_spent": {
-    "message": "Análise usada. A próxima em $MINUTES$ min.",
+    "message": "Análise usada. A próxima em $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"
@@ -728,8 +728,11 @@
   "opt_ai_needs_account": {
     "message": "A análise de vagas e a carta de apresentação exigem uma conta Epimoni conectada."
   },
+  "opt_save_failed": {
+    "message": "Não foi possível salvar: suas alterações ainda não foram salvas. Tente novamente."
+  },
   "opt_tier_spent": {
-    "message": "Análise usada. A próxima em $MINUTES$ min.",
+    "message": "Análise usada. A próxima em $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"

@@ -452,7 +452,7 @@
     "message": "1 analysis per day on the free account."
   },
   "panel_tier_spent": {
-    "message": "Analysis already used. Next one in $MINUTES$ min.",
+    "message": "Analysis already used. Next one in $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"
@@ -493,7 +493,7 @@
     "message": "1 analysis per day (free account)"
   },
   "popup_tier_spent": {
-    "message": "Analysis used. Next one in $MINUTES$ min.",
+    "message": "Analysis used. Next one in $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"
@@ -728,8 +728,11 @@
   "opt_ai_needs_account": {
     "message": "Job-ad analysis and cover letters need a connected Epimoni account."
   },
+  "opt_save_failed": {
+    "message": "Could not save: your changes are not stored yet. Try again."
+  },
   "opt_tier_spent": {
-    "message": "Analysis used. Next one in $MINUTES$ min.",
+    "message": "Analysis used. Next one in $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"

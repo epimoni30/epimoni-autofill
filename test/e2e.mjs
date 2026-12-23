@@ -2404,6 +2404,42 @@ await pairPage.close();
   await site.close();
 }
 
+// A single-page board moves from one job to the next under the same content script. The second
+// job must be recorded, and sent to the AI, as itself: the advert read for the first one used
+// to be kept for the life of the page.
+{
+  const spa = await fillPage('letter.html?currentJobId=1');
+  const moved = async (search, title) => {
+    await spa.evaluate(
+      ([to, name]) => {
+        history.pushState({}, '', to);
+        document.querySelector('#contents h1').textContent = name;
+        document.title = name;
+        document.getElementById('epimoni-panel')?.remove();
+      },
+      [`/letter.html${search}`, title],
+    );
+    await sw.evaluate(async () => {
+      const tab = (await chrome.tabs.query({})).find((x) => x.url?.includes('currentJobId=2'))?.id;
+      await chrome.tabs.sendMessage(tab, { type: 'fill' });
+    });
+    await spa.waitForSelector('#epimoni-panel', { state: 'attached', timeout: 5000 }).catch(() => {});
+  };
+  await moved('?currentJobId=2', 'Data analyst F/H');
+  const titles = await sw.evaluate(async () =>
+    ((await chrome.storage.local.get('epimoni_apps')).epimoni_apps || [])
+      .filter((a) => a.url.includes('currentJobId='))
+      .map((a) => `${a.url.split('=').pop()}:${a.title}`)
+      .sort(),
+  );
+  check(
+    'on a single-page board, the next job is recorded under its own title',
+    titles.length === 2 && titles[1] === '2:Data analyst F/H' && titles[0].startsWith('1:Chargé'),
+    JSON.stringify(titles),
+  );
+  await spa.close();
+}
+
 // The consent page, in a Chrome build: nothing is declared optional there, so it asks
 // nothing and says so. What it asks on Firefox is test/consent.test.mjs's.
 {

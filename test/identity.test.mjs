@@ -526,3 +526,25 @@ test('a CV whose entry carries no stored profile still fills forms', async () =>
   const state = await ask(h.listeners, { type: 'state' });
   assert.ok(state.fields > 0, 'and the page does not report an empty CV');
 });
+
+test('the same question asked again while the first is still out costs one call', async () => {
+  const h = await loadWorker({ responses: { [ANALYSE]: ok() } });
+  await ask(h.listeners, { type: 'cv:save', cv: CV, source: 'local' });
+  pairAccount(h);
+  const msg = { type: 'analyse', posting: POSTING, lang: 'fr' };
+  const [a, b] = await Promise.all([ask(h.listeners, msg), ask(h.listeners, msg)]);
+  assert.equal(a.ok && b.ok, true);
+  assert.equal(h.calls.filter((c) => c.path === ANALYSE).length, 1);
+});
+
+test('a message the worker fails on is answered, so no surface waits for ever', async () => {
+  const h = await loadWorker({ responses: [] });
+  chrome.storage.local.set = async () => {
+    throw new Error('QUOTA_BYTES');
+  };
+  const quiet = console.error;
+  console.error = () => {};
+  const res = await ask(h.listeners, { type: 'cv:save', cv: CV, source: 'local' });
+  console.error = quiet;
+  assert.deepEqual(res, { ok: false, error: 'failed', kind: 'failed' });
+});

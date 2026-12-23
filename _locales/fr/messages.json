@@ -452,7 +452,7 @@
     "message": "1 analyse par jour avec le compte gratuit."
   },
   "panel_tier_spent": {
-    "message": "Analyse déjà utilisée. Prochaine dans $MINUTES$ min.",
+    "message": "Analyse déjà utilisée. Prochaine dans $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"
@@ -493,7 +493,7 @@
     "message": "1 analyse par jour (compte gratuit)"
   },
   "popup_tier_spent": {
-    "message": "Analyse utilisée. Prochaine dans $MINUTES$ min.",
+    "message": "Analyse utilisée. Prochaine dans $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"
@@ -728,8 +728,11 @@
   "opt_ai_needs_account": {
     "message": "L'analyse d'offre et la lettre de motivation demandent un compte Epimoni connecté."
   },
+  "opt_save_failed": {
+    "message": "Enregistrement impossible : vos modifications ne sont pas sauvegardées. Réessayez."
+  },
   "opt_tier_spent": {
-    "message": "Analyse utilisée. Prochaine dans $MINUTES$ min.",
+    "message": "Analyse utilisée. Prochaine dans $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"

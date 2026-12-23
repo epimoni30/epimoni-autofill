@@ -12,7 +12,10 @@
 // message came from, never taken from the message, so a page can only record or update its
 // own entry.
 
+import { serial } from './serial.js';
+
 const KEY = 'epimoni_apps';
+const queued = serial();
 
 /** Enough for a long search; past it the oldest entry goes. */
 export const MAX_APPLICATIONS = 500;
@@ -70,39 +73,41 @@ export async function listApplications() {
  * one said. The status is never moved back: filling a form again after "entretien" does not
  * make it "rempli".
  */
-export async function recordApplication({ url, title, company, fromAdvert, cv_id, cv_label, fields }) {
-  const key = applicationKey(url);
-  if (!key) return null;
-  const list = await load();
-  const at = Date.now();
-  const i = list.findIndex((a) => a.key === key);
-  const was = i >= 0 ? list[i] : null;
-  const better = (field, value) =>
-    value && (!was?.[field] || (fromAdvert && !was.from_advert))
-      ? clip(value, 200)
-      : was?.[field] || clip(value, 200);
-  const next = {
-    id: was?.id || `app-${at.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
-    key,
-    url: clip(url, 1000),
-    host: new URL(url).host,
-    title: better('title', title),
-    company: better('company', company),
-    from_advert: Boolean(was?.from_advert || fromAdvert),
-    cv_id: cv_id || was?.cv_id || null,
-    cv_label: clip(cv_label, 120) || was?.cv_label || null,
-    fields: Math.max(Number(fields) || 0, was?.fields || 0),
-    status: was?.status || 'filled',
-    created_at: was?.created_at || at,
-    updated_at: at,
-    note: was?.note || '',
-  };
-  if (i >= 0) list[i] = next;
-  else list.push(next);
-  // Oldest activity goes first when the list is full.
-  list.sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
-  await save(list.slice(0, MAX_APPLICATIONS));
-  return next;
+export function recordApplication({ url, title, company, fromAdvert, cv_id, cv_label, fields }) {
+  return queued(async () => {
+    const key = applicationKey(url);
+    if (!key) return null;
+    const list = await load();
+    const at = Date.now();
+    const i = list.findIndex((a) => a.key === key);
+    const was = i >= 0 ? list[i] : null;
+    const better = (field, value) =>
+      value && (!was?.[field] || (fromAdvert && !was.from_advert))
+        ? clip(value, 200)
+        : was?.[field] || clip(value, 200);
+    const next = {
+      id: was?.id || `app-${at.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      key,
+      url: clip(url, 1000),
+      host: new URL(url).host,
+      title: better('title', title),
+      company: better('company', company),
+      from_advert: Boolean(was?.from_advert || fromAdvert),
+      cv_id: cv_id || was?.cv_id || null,
+      cv_label: clip(cv_label, 120) || was?.cv_label || null,
+      fields: Math.max(Number(fields) || 0, was?.fields || 0),
+      status: was?.status || 'filled',
+      created_at: was?.created_at || at,
+      updated_at: at,
+      note: was?.note || '',
+    };
+    if (i >= 0) list[i] = next;
+    else list.push(next);
+    // Oldest activity goes first when the list is full.
+    list.sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
+    await save(list.slice(0, MAX_APPLICATIONS));
+    return next;
+  });
 }
 
 /**
@@ -113,52 +118,56 @@ export async function recordApplication({ url, title, company, fromAdvert, cv_id
  * rather than adding a second one, and adding a page already in the list returns the entry
  * already there. Without one, it gets a key of its own and no link.
  */
-export async function addApplication({ url, title, company, status, note } = {}) {
-  const name = clip(title, 200);
-  if (!name) return null;
-  const at = Date.now();
-  const id = `app-${at.toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-  const address = clip(url, 1000);
-  const pageKey = address ? applicationKey(address) : null;
-  if (address && !pageKey) return null;
-  const list = await load();
-  const was = pageKey ? list.find((a) => a.key === pageKey) : null;
-  if (was) return was;
-  const next = {
-    id,
-    key: pageKey || `manual:${id}`,
-    url: pageKey ? address : '',
-    host: pageKey ? new URL(address).host : '',
-    title: name,
-    company: clip(company, 200),
-    from_advert: false,
-    manual: true,
-    cv_id: null,
-    cv_label: null,
-    fields: 0,
-    status: STATUSES.includes(status) ? status : 'applied',
-    created_at: at,
-    updated_at: at,
-    note: clip(note, 1000),
-  };
-  list.unshift(next);
-  await save(list.slice(0, MAX_APPLICATIONS));
-  return next;
+export function addApplication({ url, title, company, status, note } = {}) {
+  return queued(async () => {
+    const name = clip(title, 200);
+    if (!name) return null;
+    const at = Date.now();
+    const id = `app-${at.toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const address = clip(url, 1000);
+    const pageKey = address ? applicationKey(address) : null;
+    if (address && !pageKey) return null;
+    const list = await load();
+    const was = pageKey ? list.find((a) => a.key === pageKey) : null;
+    if (was) return was;
+    const next = {
+      id,
+      key: pageKey || `manual:${id}`,
+      url: pageKey ? address : '',
+      host: pageKey ? new URL(address).host : '',
+      title: name,
+      company: clip(company, 200),
+      from_advert: false,
+      manual: true,
+      cv_id: null,
+      cv_label: null,
+      fields: 0,
+      status: STATUSES.includes(status) ? status : 'applied',
+      created_at: at,
+      updated_at: at,
+      note: clip(note, 1000),
+    };
+    list.unshift(next);
+    await save(list.slice(0, MAX_APPLICATIONS));
+    return next;
+  });
 }
 
 /** Update what the user says about an application: its status or a note. */
-export async function updateApplication(id, { status, note } = {}) {
-  const list = await load();
-  const a = list.find((x) => x.id === id);
-  if (!a) return null;
-  if (status !== undefined) {
-    if (!STATUSES.includes(status)) return null;
-    a.status = status;
-  }
-  if (note !== undefined) a.note = clip(note, 1000);
-  a.updated_at = Date.now();
-  await save(list);
-  return a;
+export function updateApplication(id, { status, note } = {}) {
+  return queued(async () => {
+    const list = await load();
+    const a = list.find((x) => x.id === id);
+    if (!a) return null;
+    if (status !== undefined) {
+      if (!STATUSES.includes(status)) return null;
+      a.status = status;
+    }
+    if (note !== undefined) a.note = clip(note, 1000);
+    a.updated_at = Date.now();
+    await save(list);
+    return a;
+  });
 }
 
 /** The entry for a page, by the page's address. */
@@ -167,16 +176,20 @@ export async function applicationFor(url) {
   return key ? (await load()).find((a) => a.key === key) || null : null;
 }
 
-export async function deleteApplication(id) {
-  const list = await load();
-  const next = list.filter((a) => a.id !== id);
-  if (next.length === list.length) return false;
-  await save(next);
-  return true;
+export function deleteApplication(id) {
+  return queued(async () => {
+    const list = await load();
+    const next = list.filter((a) => a.id !== id);
+    if (next.length === list.length) return false;
+    await save(next);
+    return true;
+  });
 }
 
-export async function clearApplications() {
-  await chrome.storage.local.remove(KEY);
+export function clearApplications() {
+  return queued(async () => {
+    await chrome.storage.local.remove(KEY);
+  });
 }
 
 /**

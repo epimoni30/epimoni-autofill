@@ -19,12 +19,13 @@ import { entitlement, forgetEntitlement } from './identity.js';
 import { AI_DATA, missing } from './consent.js';
 import { applyRewrite, proposalsFrom } from './tailor.js';
 import { fromExtraction } from './import.js';
+import { serial } from '../shared/serial.js';
 
 const SITE = 'https://www.epimoni30.com';
 
 /**
- * Comparing the CV against the advert on screen. **The only metered call this extension
- * makes**, and the reason the panel caches its own result.
+ * Comparing the CV against the advert on screen. A metered call, like the letter and the
+ * tailored CV below, which is why each answer is cached here.
  *
  * `/ml/analyse/cvVSoffer-doc` takes the CvDoc and the advert as raw text, so nothing has to
  * be stored on the account first: no `/cv/create`, no `/offers/create`, no upload. It
@@ -78,8 +79,10 @@ async function cachedAnalysis(key) {
   }
 }
 
-async function cacheAnalysis(key, value) {
-  try {
+const queued = serial();
+
+function cacheAnalysis(key, value) {
+  return queued(async () => {
     const bag = await chrome.storage.session.get(CACHE_KEY);
     const cache = bag[CACHE_KEY] || {};
     cache[key] = value;
@@ -87,9 +90,23 @@ async function cacheAnalysis(key, value) {
     const keys = Object.keys(cache);
     if (keys.length > CACHE_MAX) delete cache[keys[0]];
     await chrome.storage.session.set({ [CACHE_KEY]: cache });
-  } catch {
+  }).catch(() => {
     /* no session storage: the analysis still works, it just costs again */
-  }
+  });
+}
+
+// Calls that have left and not come back. The cache only knows finished answers, and a call
+// takes tens of seconds: asking again meanwhile (the popup opened a second time, the panel
+// closed and reopened) must wait for the first answer, not pay for a second one.
+const inFlight = new Map();
+
+function once(key, call) {
+  if (!inFlight.has(key))
+    inFlight.set(
+      key,
+      call().finally(() => inFlight.delete(key)),
+    );
+  return inFlight.get(key);
 }
 
 /**
@@ -511,46 +528,48 @@ async function analyse(state, msg) {
   // a memo hit is still charged, so the cache that actually saves the user money is this one.
   if (hit) return { ...hit, cached: true };
 
-  const got = await meteredCall(state, msg, ANALYSE_PATH, {
-    content: state.cv,
-    offer_text: text,
-    builder_id: state.builder_id || null,
-  });
-  if (got.fail) return got.fail;
-  const { res, ident } = got;
+  return once(key, async () => {
+    const got = await meteredCall(state, msg, ANALYSE_PATH, {
+      content: state.cv,
+      offer_text: text,
+      builder_id: state.builder_id || null,
+    });
+    if (got.fail) return got.fail;
+    const { res, ident } = got;
 
-  const ml = res.data?.ml || {};
-  // A defence the backend now also mounts, kept here because the two ship separately: an
-  // extension in somebody's browser talks to whatever Lambda is deployed, and an empty
-  // `section_scores` renders as a confident "Correspondance : 0 %". Treating it as a refusal
-  // is the only honest reading, and it must not be cached, or one unlucky run would answer
-  // for that advert for the rest of the session.
-  const scored =
-    ml.content &&
-    typeof ml.content === 'object' &&
-    ml.content.section_scores &&
-    Object.keys(ml.content.section_scores).length > 0;
-  if (!scored) return { ok: false, kind: 'empty', mode: ident.mode };
+    const ml = res.data?.ml || {};
+    // A defence the backend now also mounts, kept here because the two ship separately: an
+    // extension in somebody's browser talks to whatever Lambda is deployed, and an empty
+    // `section_scores` renders as a confident "Correspondance : 0 %". Treating it as a refusal
+    // is the only honest reading, and it must not be cached, or one unlucky run would answer
+    // for that advert for the rest of the session.
+    const scored =
+      ml.content &&
+      typeof ml.content === 'object' &&
+      ml.content.section_scores &&
+      Object.keys(ml.content.section_scores).length > 0;
+    if (!scored) return { ok: false, kind: 'empty', mode: ident.mode };
 
-  const answer = {
-    ok: true,
-    ml_id: ml.ml_id || ml.id || null,
-    // The run is the account's, so the site can open it: `/editeur` reads it back through
-    // the session that owns it.
-    builder_id: state.builder_id || null,
-    linkable: true,
-    mode: ident.mode,
-    teaser: teaserFrom(ml.content),
-  };
-  await cacheAnalysis(key, answer);
-  await track(ident.jwt, 'ext_fill', {
-    what: 'heuristic_hit',
-    host: msg.host || '',
-    via: msg.posting?.via || '',
-    words: msg.posting?.words || 0,
-    mode: ident.mode,
+    const answer = {
+      ok: true,
+      ml_id: ml.ml_id || ml.id || null,
+      // The run is the account's, so the site can open it: `/editeur` reads it back through
+      // the session that owns it.
+      builder_id: state.builder_id || null,
+      linkable: true,
+      mode: ident.mode,
+      teaser: teaserFrom(ml.content),
+    };
+    await cacheAnalysis(key, answer);
+    await track(ident.jwt, 'ext_fill', {
+      what: 'heuristic_hit',
+      host: msg.host || '',
+      via: msg.posting?.via || '',
+      words: msg.posting?.words || 0,
+      mode: ident.mode,
+    });
+    return answer;
   });
-  return answer;
 }
 
 /**
@@ -577,42 +596,46 @@ async function letter(state, msg) {
   const hit = await cachedAnalysis(key);
   if (hit) return { ...hit, cached: true };
 
-  const got = await meteredCall(state, msg, LETTER_PATH, {
-    content: state.cv,
-    offer_text: text,
-    template: '1',
-    max_chars: max,
-    builder_id: state.builder_id || null,
-  });
-  if (got.fail) return got.fail;
-  const { res, ident } = got;
+  return once(key, async () => {
+    const got = await meteredCall(state, msg, LETTER_PATH, {
+      content: state.cv,
+      offer_text: text,
+      template: '1',
+      max_chars: max,
+      builder_id: state.builder_id || null,
+    });
+    if (got.fail) return got.fail;
+    const { res, ident } = got;
 
-  const paragraphs = (Array.isArray(res.data?.ml?.content?.paragraphs) ? res.data.ml.content.paragraphs : [])
-    .map((p) => String(p || '').trim())
-    .filter(Boolean);
-  if (!paragraphs.length) return { ok: false, kind: 'empty', mode: ident.mode };
-  // Joined the way the backend measures it, so the count the panel shows is the one the
-  // budget was held to.
-  const body = paragraphs.join('\n\n');
-  const answer = {
-    ok: true,
-    text: body,
-    paragraphs,
-    subject: String(res.data?.ml?.content?.objet || '').trim(),
-    chars: body.length,
-    limit: max,
-    within: max ? body.length <= max : true,
-    mode: ident.mode,
-  };
-  await cacheAnalysis(key, answer);
-  await track(ident.jwt, 'ext_fill', {
-    what: 'letter_generated',
-    host: msg.host || '',
-    limit: max || 0,
-    within: answer.within,
-    mode: ident.mode,
+    const paragraphs = (
+      Array.isArray(res.data?.ml?.content?.paragraphs) ? res.data.ml.content.paragraphs : []
+    )
+      .map((p) => String(p || '').trim())
+      .filter(Boolean);
+    if (!paragraphs.length) return { ok: false, kind: 'empty', mode: ident.mode };
+    // Joined the way the backend measures it, so the count the panel shows is the one the
+    // budget was held to.
+    const body = paragraphs.join('\n\n');
+    const answer = {
+      ok: true,
+      text: body,
+      paragraphs,
+      subject: String(res.data?.ml?.content?.objet || '').trim(),
+      chars: body.length,
+      limit: max,
+      within: max ? body.length <= max : true,
+      mode: ident.mode,
+    };
+    await cacheAnalysis(key, answer);
+    await track(ident.jwt, 'ext_fill', {
+      what: 'letter_generated',
+      host: msg.host || '',
+      limit: max || 0,
+      within: answer.within,
+      mode: ident.mode,
+    });
+    return answer;
   });
-  return answer;
 }
 
 /**
@@ -643,19 +666,21 @@ async function tailorCv(state, msg) {
     return { ok: true, proposals: hit.proposals, saved, mode: hit.mode, cached: true };
   }
 
-  const got = await meteredCall(state, msg, TAILOR_PATH, {
-    content: state.cv,
-    offer_text: text,
-    builder_id: state.builder_id || null,
-  });
-  if (got.fail) return got.fail;
-  const { res, ident } = got;
+  return once(key, async () => {
+    const got = await meteredCall(state, msg, TAILOR_PATH, {
+      content: state.cv,
+      offer_text: text,
+      builder_id: state.builder_id || null,
+    });
+    if (got.fail) return got.fail;
+    const { res, ident } = got;
 
-  const changes = Array.isArray(res.data?.ml?.content?.changes) ? res.data.ml.content.changes : [];
-  const proposals = proposalsFrom(state.cv, changes).map((p) => ({ ...p, reason: p.reason.slice(0, 300) }));
-  if (!proposals.length) return { ok: false, kind: 'empty', mode: ident.mode };
-  await cacheAnalysis(key, { changes, proposals, mode: ident.mode });
-  return { ok: true, proposals, saved: null, mode: ident.mode };
+    const changes = Array.isArray(res.data?.ml?.content?.changes) ? res.data.ml.content.changes : [];
+    const proposals = proposalsFrom(state.cv, changes).map((p) => ({ ...p, reason: p.reason.slice(0, 300) }));
+    if (!proposals.length) return { ok: false, kind: 'empty', mode: ident.mode };
+    await cacheAnalysis(key, { changes, proposals, mode: ident.mode });
+    return { ok: true, proposals, saved: null, mode: ident.mode };
+  });
 }
 
 async function saveTailored(state, msg) {

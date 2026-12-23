@@ -9,6 +9,27 @@ carries the same number, and the release workflow refuses a tag that does not ma
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-23
+
+### Fixed
+
+- On boards that move from one job to the next without reloading the page (LinkedIn), the
+  second job was analysed, written for and recorded with the first job's advert. Each address
+  is now read for itself.
+- Filling several tabs at the same moment kept only one of them in the applications board. The
+  same overlap could drop a change to your CV or your details.
+- When the browser could not store something, the panel waited for ever and the CV page said
+  "saved". Both now say that it failed, and the CV page keeps what you typed.
+- Asking for the same analysis, letter or tailored CV a second time while the first was still
+  being prepared sent a second request. It now waits for the first answer.
+- The wait before the next free analysis still read as "1380 min" in the popup, the CV page,
+  the import and under the panel's buttons. It reads "23 h 00" everywhere.
+
+### Changed
+
+- The panel's letter, tailored CV and advert sections are now modules of their own in
+  `src/content/panel/`, sharing one set of buttons, links and refusal messages.
+
 ## [0.4.2] - 2026-11-18
 
 ### Fixed
@@ -326,7 +347,8 @@ First public version.
 - Community files: contributing guide, code of conduct, issue and pull request templates.
 - Dependabot, CodeQL, and a release workflow that builds the zip from a version tag.
 
-[Unreleased]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/epimoni30/epimoni-autofill/compare/v0.3.0...v0.4.0

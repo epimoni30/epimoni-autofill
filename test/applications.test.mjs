@@ -160,3 +160,12 @@ test('an address that is not a web page is refused rather than stored', async ()
   assert.equal(await apps.addApplication({ title: 'X', url: 'not a url' }), null);
   assert.equal((await apps.listApplications()).length, 0);
 });
+
+test('pages filled at the same moment are all recorded', async () => {
+  await Promise.all(
+    [1, 2, 3].map((n) =>
+      apps.recordApplication({ url: `https://jobs.example.org/${n}`, title: `Job ${n}`, fields: 3 }),
+    ),
+  );
+  assert.equal((await apps.listApplications()).length, 3);
+});

@@ -18,7 +18,11 @@
 // the active document is *derived*, never stored twice, so the list and the copy cannot
 // drift apart the way a denormalised mirror would.
 
+import { serial } from './serial.js';
+
 const KEY = 'epimoni';
+// Reads too: the first one may migrate the old shape, which is a write.
+const queued = serial();
 
 /** Most people keep two or three. The cap is here so a loop cannot fill the quota. */
 export const MAX_CVS = 20;
@@ -142,8 +146,10 @@ async function rawRead() {
   return m.next;
 }
 
-export async function read() {
-  return withActive(await rawRead());
+export function read() {
+  return queued(async () => {
+    return withActive(await rawRead());
+  });
 }
 
 /**
@@ -151,9 +157,11 @@ export async function read() {
  * analyse against, another CV of the library without changing which one the others use.
  * An unknown id reads as the active one.
  */
-export async function readAs(id) {
-  const bag = await rawRead();
-  return withActive(entry(bag, id) ? { ...bag, active_cv_id: id } : bag);
+export function readAs(id) {
+  return queued(async () => {
+    const bag = await rawRead();
+    return withActive(entry(bag, id) ? { ...bag, active_cv_id: id } : bag);
+  });
 }
 
 /**
@@ -161,16 +169,20 @@ export async function readAs(id) {
  * library entry, and `saveCv` is the only way in. Silently accepting `{cv}` would write a
  * copy that the next read would shadow: a bug that looks like storage losing writes.
  */
-export async function write(patch) {
-  const bag = await rawRead();
-  const next = { ...bag, ...patch };
-  for (const k of DERIVED) delete next[k];
-  await put(next);
-  return withActive(next);
+export function write(patch) {
+  return queued(async () => {
+    const bag = await rawRead();
+    const next = { ...bag, ...patch };
+    for (const k of DERIVED) delete next[k];
+    await put(next);
+    return withActive(next);
+  });
 }
 
-export async function clear() {
-  await chrome.storage.local.remove(KEY);
+export function clear() {
+  return queued(async () => {
+    await chrome.storage.local.remove(KEY);
+  });
 }
 
 /**
@@ -184,33 +196,37 @@ export async function clear() {
  * Documents that came from that account stay, marked `local`: the account is gone, the
  * document is still theirs.
  */
-export async function unpairOnly() {
-  const bag = await rawRead();
-  const kept = {
-    ...DEFAULTS,
-    cvs: arr(bag.cvs).map((c) => ({ ...c, source: c.source === 'account' ? 'local' : c.source })),
-    active_cv_id: bag.active_cv_id || null,
-    extras: bag.extras || {},
-    paired: false,
-  };
-  await put(kept);
-  return withActive(kept);
+export function unpairOnly() {
+  return queued(async () => {
+    const bag = await rawRead();
+    const kept = {
+      ...DEFAULTS,
+      cvs: arr(bag.cvs).map((c) => ({ ...c, source: c.source === 'account' ? 'local' : c.source })),
+      active_cv_id: bag.active_cv_id || null,
+      extras: bag.extras || {},
+      paired: false,
+    };
+    await put(kept);
+    return withActive(kept);
+  });
 }
 
 // ── The library ────────────────────────────────────────────────────────────────────────
 
 /** Rows for a surface that lists CVs: everything but the document itself. */
-export async function listCvs() {
-  const bag = await rawRead();
-  const activeId = activeEntry(bag)?.id || null;
-  return arr(bag.cvs).map((c) => ({
-    id: c.id,
-    label: c.label || null,
-    source: c.source || 'local',
-    updated_at: c.updated_at || null,
-    active: c.id === activeId,
-    tailored: Boolean(c.tailored_for),
-  }));
+export function listCvs() {
+  return queued(async () => {
+    const bag = await rawRead();
+    const activeId = activeEntry(bag)?.id || null;
+    return arr(bag.cvs).map((c) => ({
+      id: c.id,
+      label: c.label || null,
+      source: c.source || 'local',
+      updated_at: c.updated_at || null,
+      active: c.id === activeId,
+      tailored: Boolean(c.tailored_for),
+    }));
+  });
 }
 
 /**
@@ -227,7 +243,7 @@ export async function listCvs() {
  * Returns null when the library is full, so the caller can say so rather than silently
  * dropping the document.
  */
-export async function saveCv({
+export function saveCv({
   id = null,
   cv,
   label = null,
@@ -238,69 +254,77 @@ export async function saveCv({
   tailored_for = null,
   activate = true,
 }) {
-  const bag = await rawRead();
-  const list = [...arr(bag.cvs)];
-  const at = Date.now();
+  return queued(async () => {
+    const bag = await rawRead();
+    const list = [...arr(bag.cvs)];
+    const at = Date.now();
 
-  let i = id ? list.findIndex((c) => c?.id === id) : -1;
-  if (i < 0 && builder_id) i = list.findIndex((c) => c?.builder_id && c.builder_id === builder_id);
-  if (i < 0 && list.length >= MAX_CVS) return null;
+    let i = id ? list.findIndex((c) => c?.id === id) : -1;
+    if (i < 0 && builder_id) i = list.findIndex((c) => c?.builder_id && c.builder_id === builder_id);
+    if (i < 0 && list.length >= MAX_CVS) return null;
 
-  const was = i >= 0 ? list[i] : null;
-  const next = {
-    id: was?.id || id || newId(),
-    label: label ?? was?.label ?? null,
-    cv,
-    // Editing a document handed over by the account does not make it a different document:
-    // an absent `source` means "unchanged", so the badge and the link back to the site
-    // survive somebody fixing a typo here.
-    source: source ?? was?.source ?? 'local',
-    profile,
-    builder_id: builder_id ?? was?.builder_id ?? null,
-    taken_at: taken_at ?? was?.taken_at ?? at,
-    updated_at: at,
-    ...(tailored_for || was?.tailored_for ? { tailored_for: tailored_for ?? was.tailored_for } : {}),
-  };
-  if (i >= 0) list[i] = next;
-  else list.push(next);
+    const was = i >= 0 ? list[i] : null;
+    const next = {
+      id: was?.id || id || newId(),
+      label: label ?? was?.label ?? null,
+      cv,
+      // Editing a document handed over by the account does not make it a different document:
+      // an absent `source` means "unchanged", so the badge and the link back to the site
+      // survive somebody fixing a typo here.
+      source: source ?? was?.source ?? 'local',
+      profile,
+      builder_id: builder_id ?? was?.builder_id ?? null,
+      taken_at: taken_at ?? was?.taken_at ?? at,
+      updated_at: at,
+      ...(tailored_for || was?.tailored_for ? { tailored_for: tailored_for ?? was.tailored_for } : {}),
+    };
+    if (i >= 0) list[i] = next;
+    else list.push(next);
 
-  const bagNext = { ...bag, cvs: list, active_cv_id: activate ? next.id : bag.active_cv_id || next.id };
-  await put(bagNext);
-  return { ...withActive(bagNext), saved_id: next.id };
+    const bagNext = { ...bag, cvs: list, active_cv_id: activate ? next.id : bag.active_cv_id || next.id };
+    await put(bagNext);
+    return { ...withActive(bagNext), saved_id: next.id };
+  });
 }
 
-export async function activateCv(id) {
-  const bag = await rawRead();
-  if (!entry(bag, id)) return null;
-  const bagNext = { ...bag, active_cv_id: id };
-  await put(bagNext);
-  return withActive(bagNext);
+export function activateCv(id) {
+  return queued(async () => {
+    const bag = await rawRead();
+    if (!entry(bag, id)) return null;
+    const bagNext = { ...bag, active_cv_id: id };
+    await put(bagNext);
+    return withActive(bagNext);
+  });
 }
 
-export async function renameCv(id, label) {
-  const bag = await rawRead();
-  if (!entry(bag, id)) return null;
-  const list = arr(bag.cvs).map((c) =>
-    c.id === id ? { ...c, label: label || null, updated_at: Date.now() } : c,
-  );
-  const bagNext = { ...bag, cvs: list };
-  await put(bagNext);
-  return withActive(bagNext);
+export function renameCv(id, label) {
+  return queued(async () => {
+    const bag = await rawRead();
+    if (!entry(bag, id)) return null;
+    const list = arr(bag.cvs).map((c) =>
+      c.id === id ? { ...c, label: label || null, updated_at: Date.now() } : c,
+    );
+    const bagNext = { ...bag, cvs: list };
+    await put(bagNext);
+    return withActive(bagNext);
+  });
 }
 
 /** Remove one document. If it was the active one, the most recently touched takes over. */
-export async function deleteCv(id) {
-  const bag = await rawRead();
-  if (!entry(bag, id)) return null;
-  const list = arr(bag.cvs).filter((c) => c.id !== id);
-  const fallback = [...list].sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0))[0] || null;
-  const bagNext = {
-    ...bag,
-    cvs: list,
-    active_cv_id: bag.active_cv_id === id ? fallback?.id || null : bag.active_cv_id,
-  };
-  await put(bagNext);
-  return withActive(bagNext);
+export function deleteCv(id) {
+  return queued(async () => {
+    const bag = await rawRead();
+    if (!entry(bag, id)) return null;
+    const list = arr(bag.cvs).filter((c) => c.id !== id);
+    const fallback = [...list].sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0))[0] || null;
+    const bagNext = {
+      ...bag,
+      cvs: list,
+      active_cv_id: bag.active_cv_id === id ? fallback?.id || null : bag.active_cv_id,
+    };
+    await put(bagNext);
+    return withActive(bagNext);
+  });
 }
 
 /**

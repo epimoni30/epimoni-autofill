@@ -452,7 +452,7 @@
     "message": "1 analiza dziennie na darmowym koncie."
   },
   "panel_tier_spent": {
-    "message": "Analiza już wykorzystana. Następna za $MINUTES$ min.",
+    "message": "Analiza już wykorzystana. Następna za $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"
@@ -493,7 +493,7 @@
     "message": "1 analiza dziennie (darmowe konto)"
   },
   "popup_tier_spent": {
-    "message": "Analiza wykorzystana. Następna za $MINUTES$ min.",
+    "message": "Analiza wykorzystana. Następna za $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"
@@ -728,8 +728,11 @@
   "opt_ai_needs_account": {
     "message": "Analiza ogłoszeń i list motywacyjny wymagają połączonego konta Epimoni."
   },
+  "opt_save_failed": {
+    "message": "Nie udało się zapisać: zmiany nie są jeszcze zapisane. Proszę spróbować ponownie."
+  },
   "opt_tier_spent": {
-    "message": "Analiza wykorzystana. Następna za $MINUTES$ min.",
+    "message": "Analiza wykorzystana. Następna za $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"
