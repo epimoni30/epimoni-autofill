@@ -88,7 +88,11 @@ if (DEV && process.env.EPIMONI_API) {
   console.log(`dev build points at ${process.env.EPIMONI_API}`);
 }
 await writeFile(join(DIST, 'popup.html'), await read('src/popup/popup.html'));
-await writeFile(join(DIST, 'popup.js'), await read('src/popup/popup.js'));
+// It moves up like the worker, so its import of the shared module is rewritten the same way.
+await writeFile(
+  join(DIST, 'popup.js'),
+  (await read('src/popup/popup.js')).replace(/from '\.\.\/shared\//g, "from './src/shared/"),
+);
 // The dashboard: the CV editor (the surface that makes the extension usable with no Epimoni
 // account) and the application tracker, behind one menu. Its scripts are ES modules copied as
 // they are to dist/src/dashboard, where `../shared/` resolves exactly as it does in src/.
@@ -212,6 +216,10 @@ async function validateLocales(m) {
     'src/dashboard/importer.js',
     'src/offer/offer.js',
     'src/content/index.js',
+    'src/content/panel/ui.js',
+    'src/content/panel/letter.js',
+    'src/content/panel/tailor.js',
+    'src/content/panel/offer.js',
     'src/epimoni/pair.js',
     'src/epimoni/pair.html',
     'src/epimoni/allow.js',
@@ -396,7 +404,7 @@ await cp(join(ROOT, 'icons'), join(DIST, 'icons'), { recursive: true });
       else await visit(target);
     }
   };
-  for (const entry of ['background.js', 'src/dashboard/index.js']) await visit(join(DIST, entry));
+  for (const entry of ['background.js', 'popup.js', 'src/dashboard/index.js']) await visit(join(DIST, entry));
   if (problems.length) {
     console.error('module imports that do not resolve in dist/:');
     for (const m of problems) console.error(`  - ${m}`);

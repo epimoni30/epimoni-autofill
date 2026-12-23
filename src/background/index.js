@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Service worker, core half: the CV library, the profile a form is filled from, and the
-// toolbar click. None of it touches the network: deterministic filling needs no account, no
+// messages of every surface. None of it touches the network: deterministic filling needs no account, no
 // token and no connection. The Epimoni add-on (pairing, the offer analysis, the allowance,
 // usage reporting) lives in `src/epimoni/` and is reached through the one import below.
 
@@ -615,7 +615,12 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         respond((await handleEpimoni(msg, st, sender)) ?? { ok: false, error: 'unknown' });
       }
     }
-  })();
+  })().catch((e) => {
+    // Storage full, a document it cannot read: without an answer the surface that asked waits
+    // for ever ("writing…"), so a failure is said like any other refusal.
+    console.error('[epimoni]', msg?.type, e);
+    respond({ ok: false, error: 'failed', kind: 'failed' });
+  });
   return true;
 });
 
@@ -635,26 +640,4 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   syncOfferScript().catch(() => {});
   if (reason !== 'install') return;
   chrome.runtime.openOptionsPage();
-});
-
-/**
- * Clicking the toolbar icon on a site we do not declare a content script for.
- *
- * This is the whole reason the manifest asks for `activeTab` + `scripting` instead of
- * `<all_urls>`: company career pages are unpredictable and there are tens of thousands of
- * them, but "read and change all your data on all websites" at install time is the single
- * biggest drop-off on a product that handles a CV. Here the user's click *is* the grant.
- */
-chrome.action.onClicked.addListener(async (tab) => {
-  if (!tab.id) return;
-  try {
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id, allFrames: true },
-      files: ['content.js'],
-    });
-    await chrome.tabs.sendMessage(tab.id, { type: 'fill' });
-  } catch {
-    // An injection refused by the page (chrome://, the store itself) is not an error worth
-    // surfacing; the popup already explains where filling works.
-  }
 });

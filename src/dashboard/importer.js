@@ -11,6 +11,7 @@
 
 import { pdfText } from '../shared/pdftext.js';
 import { toBase64 } from '../shared/files.js';
+import { waitLabel } from '../shared/wait.js';
 
 const send = (msg) => new Promise((r) => chrome.runtime.sendMessage(msg, (x) => r(x || {})));
 const el = (id) => document.getElementById(id);
@@ -108,7 +109,7 @@ export async function initImporter(reload) {
     go.disabled = false;
     if (!res.ok) {
       const WHY = {
-        quota: () => t('panel_quota', [String(Math.ceil((res.seconds || 0) / 60))]),
+        quota: () => t('panel_quota', [waitLabel(res.seconds)]),
         'library-full': () => t('opt_library_full', ['']),
         'too-long': () => t('opt_pdf_import_too_long'),
         'too-short': () => t('opt_pdf_import_too_short'),

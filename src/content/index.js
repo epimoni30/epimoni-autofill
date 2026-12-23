@@ -12,13 +12,7 @@
   if (window.__epimoniLoaded) return;
   window.__epimoniLoaded = true;
   const DEV = typeof EPIMONI_DEV !== 'undefined' && EPIMONI_DEV;
-  // The free window became a day on 2026-11-18: "1380 min" read as nonsense, so hours lead.
-  const waitLabel = (seconds) => {
-    const left = Math.max(0, Number(seconds) || 0);
-    const h = Math.floor(left / 3600);
-    const m = Math.max(1, Math.ceil((left % 3600) / 60));
-    return h > 0 ? `${h} h ${String(Math.min(m, 59)).padStart(2, '0')}` : `${m} min`;
-  };
+
   if (DEV) console.log('[epimoni] content script active on', location.href);
 
   const resolver = createResolver({
@@ -26,11 +20,7 @@
     autocomplete: EPIMONI_AUTOCOMPLETE,
     lang: document.documentElement.lang,
   });
-  const send = (msg) => new Promise((r) => chrome.runtime.sendMessage(msg, (x) => r(x || {})));
-  // Never show a canonical key to a user: they are internal names, and an English one on a
-  // French form reads as a bug. A missing translation falls back to the key with underscores
-  // stripped rather than rendering "__MSG_field_x__".
-  const t = (key, subs) => chrome.i18n.getMessage(key, subs) || key.replace(/^field_/, '').replace(/_/g, ' ');
+
   // A scoped key names a field of one entry, so its label says which: "Expérience 2 ·
   // Entreprise". Message names cannot hold a dot, hence `field_work_company`.
   const fieldLabel = (k, index) => {
@@ -44,62 +34,68 @@
   const seen = (extra = {}) =>
     send({ type: 'report', name: 'ext_seen', meta: { host: location.hostname, ...extra } });
 
-  let lastRun = [];
+  // What this page's fill and its panel share. The panel's sections (src/content/panel/) are
+  // given this object and nothing else of the content script.
+  const page = {
+    // Everything written so far, in order: what "tout annuler" takes back.
+    lastRun: [],
+    // Which CV of the library this page is filled from. Null is the active one; the panel's
+    // picker sets it for this page only, and the AI features follow it.
+    cvId: null,
+    // The names of the library's CVs, for the picker.
+    choices: [],
+    // The CV entries this page was filled from, for the free skills line.
+    entries: {},
+    // The form's cover-letter box, when it has one: `{el, max}`. Filled by the AI tier only,
+    // and only through the panel, never by the fill itself.
+    letter: null,
+    // Whether this browser has a paired Epimoni account with a live token, which is what the AI
+    // features need; `stale`, its token expired; `consent`, paired but the browser still needs
+    // the user's consent to send the CV (Firefox). Everything else in the panel is free.
+    ai: false,
+    stale: false,
+    consent: false,
+    highlighted: false,
+    // The panel's live parts, kept here because in a shipped build its shadow root is closed.
+    ui: null,
+    report,
+    /**
+     * The advert on this page. Extraction is free and the analysis is not, so the two are
+     * separate: the page is read on sight and nothing is spent until asked.
+     *
+     * Read once per address: a single-page board (LinkedIn) moves from one job to the next
+     * under this same script, and the first job's advert must not be analysed, answered or
+     * recorded as the second's. A step below the advert's own address ("/jobs/42/apply") often
+     * shows no advert, and is still about the one it came from.
+     */
+    advert() {
+      if (posting && advertAt === location.href) return posting;
+      const below =
+        advertAt !== null &&
+        location.pathname.startsWith(`${new URL(advertAt).pathname.replace(/\/+$/, '')}/`);
+      const here = extractPosting(document, location.href);
+      if (!here.ok && posting?.ok && below) return posting;
+      // One that was not there yet may still be rendering: only a found advert is kept.
+      advertAt = here.ok ? location.href : null;
+      posting = here;
+      return here;
+    },
+    /** Undo this fill and fill again from another CV, for this page only. */
+    async refillFrom(id) {
+      page.cvId = id;
+      await undoAll({ quiet: true });
+      await fill();
+    },
+  };
+  let posting = null;
+  // The address `posting` was read at.
+  let advertAt = null;
   // The address the last fill ran at, clicked or automatic: automatic filling leaves it alone.
   let filledFor = null;
   // Whether this site fills on its own: the panel offers to turn it on when it does not.
   let siteAuto = false;
-  // Which CV of the library this page is filled from. Null is the active one; the panel's
-  // picker sets it for this page only, and the offer analysis follows it.
-  let pageCvId = null;
-  let choices = [];
   // This page's entry in the local application tracker, once a fill has recorded it.
   let tracked = null;
-  // The form's cover-letter box, when it has one: `{el, max}`. Filled by the AI tier only,
-  // and only through the panel, never by the fill itself.
-  let letterTarget = null;
-  // The CV entries this page was filled from, for the free skills line.
-  let pageEntries = {};
-  // Whether this browser has a paired Epimoni account with a live token, which is what the
-  // AI features (the analysis, the letter) need. Everything else in the panel is free.
-  let pageAi = false;
-  let pageStale = false;
-  // Paired, but the browser still needs the user's consent to send the CV (Firefox).
-  let pageConsent = false;
-
-  /**
-   * In place of an AI button, for somebody without a paired account: what it needs and where
-   * to get it. The button itself is shown disabled above, so the feature stays visible.
-   */
-  function needsAccount(parent) {
-    const note = document.createElement('div');
-    note.style.cssText = 'margin-top:7px;color:#71717a;font-size:12px';
-    if (pageConsent) {
-      // The grant is asked on an extension page, inside a click there: the panel only opens it.
-      note.textContent = t('ai_consent_note');
-      const b = document.createElement('button');
-      b.textContent = t('ai_consent_cta');
-      b.style.cssText =
-        'display:block;margin-top:4px;border:0;background:none;padding:0;color:#7c5cff;font-weight:600;cursor:pointer;font:inherit';
-      b.addEventListener(
-        'click',
-        byUser(() => send({ type: 'consent:open' })),
-      );
-      note.appendChild(b);
-      parent.appendChild(note);
-      return;
-    }
-    note.textContent = t(pageStale ? 'panel_ai_reconnect' : 'panel_ai_needs_account');
-    const a = document.createElement('a');
-    a.href = 'https://www.epimoni30.com/extension-chrome';
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = t(pageStale ? 'panel_ai_reconnect_cta' : 'panel_ai_connect');
-    a.style.cssText = 'display:block;margin-top:4px;color:#7c5cff;font-weight:600';
-    note.appendChild(a);
-    parent.appendChild(note);
-  }
-  let highlighted = false;
 
   /**
    * The letter's character limit: the box's own `maxlength`, else what its label says
@@ -128,63 +124,19 @@
    */
   async function track(fields) {
     if (!fields) return;
-    if (!posting) posting = extractPosting(document, location.href);
+    const posting = page.advert();
     const res = await send({
       type: 'app:record',
       title: posting.ok ? posting.title : document.title,
       company: posting.ok ? posting.organisation : '',
       from_advert: Boolean(posting.ok),
       fields,
-      cv_id: pageCvId,
+      cv_id: page.cvId,
     });
     if (res.ok) tracked = res;
   }
   let lastSuggestions = [];
   let dismissed = 0;
-  // The advert on this page, extracted once. Extraction is free; the analysis is not, so the
-  // two are deliberately separate: we read the page on sight and spend nothing until asked.
-  let posting = null;
-  const EDITOR = 'https://www.epimoni30.com/editeur';
-
-  // The panel is appended to the host page's DOM, so the page's own script can reach it. It can
-  // read what the panel says, which is why the panel is built, never parsed: every string goes
-  // in as text through `h`, and there is no `innerHTML` to forget an escape in. It can also
-  // call `.click()` on its buttons, which is why every button that spends, writes or opens
-  // something acts only on a click the user made (`byUser`).
-  const h = (tag, style, ...kids) => {
-    const n = document.createElement(tag);
-    if (style) n.style.cssText = style;
-    for (const k of kids)
-      if (k !== null && k !== undefined && k !== false && k !== '')
-        n.append(typeof k === 'object' ? k : String(k));
-    return n;
-  };
-  // A trusted click is not enough: the page can hide or cover the panel and take a real click
-  // through it (clickjacking). `clickguard.js` also checks that the panel was on screen,
-  // unobstructed, long enough to be seen.
-  const guards = new WeakMap();
-  const byUser = (fn) => (e) => {
-    const button = e?.currentTarget;
-    const guard = guards.get(button?.getRootNode?.()?.host);
-    if (!guard || guard.allow(e, button)) return;
-    return fn(e);
-  };
-  const money = (n) => `${Number(n)} %`;
-
-  /**
-   * "Voir l'analyse complète": the same run, opened on the site.
-   *
-   * `id` + `ml` is the editor's documented arrival contract (`utils/editorLink.js`): `ml` is a
-   * stored run whose own `analysis_type` decides where it lands, and `id` names the document
-   * to lay it over. There is no `cv` because `cvVSoffer-doc` stores no `cv_id`: the CV is
-   * already the builder document this run was made from.
-   */
-  function fullAnalysisHref({ ml_id: mlId, builder_id: builderId }) {
-    const params = new URLSearchParams();
-    if (builderId) params.set('id', builderId);
-    params.set('ml', mlId);
-    return `${EDITOR}?${params.toString()}`;
-  }
 
   // Controls this page has already been through. A re-fill (below) writes and offers only what
   // is not in here, so a field the user emptied on purpose is not filled again behind them.
@@ -197,12 +149,10 @@
   // Easy Apply, most ATS wizards) renders its next step after the user presses "Suivant".
   const WATCH_MS = 2 * 60 * 1000;
   let watcher = null;
-  // The panel's live parts, kept here because in a shipped build its shadow root is closed.
-  let ui = null;
 
   /** The attached PDF, fetched from the worker only once a CV upload on this page asks for it. */
   async function loadCvFile() {
-    const r = await send({ type: 'cv-file', id: pageCvId });
+    const r = await send({ type: 'cv-file', id: page.cvId });
     if (!r.data) return null;
     const bin = atob(r.data);
     const bytes = new Uint8Array(bin.length);
@@ -271,6 +221,7 @@
     // In a frame, nothing until the browser says the form is on screen (framegate.js).
     if (!(await frameShown(fillableElements(document), WATCH_MS))) return;
     watcher?.stop();
+    if (filledFor !== location.href) tracked = null;
     filledFor = location.href;
     const {
       profile,
@@ -280,14 +231,14 @@
       ai,
       stale,
       consent,
-    } = await send({ type: 'profile', id: pageCvId });
-    pageAi = Boolean(ai);
-    pageStale = Boolean(stale);
-    pageConsent = Boolean(consent);
-    pageCvId = cvId || pageCvId;
-    pageEntries = entries;
+    } = await send({ type: 'profile', id: page.cvId });
+    page.ai = Boolean(ai);
+    page.stale = Boolean(stale);
+    page.consent = Boolean(consent);
+    page.cvId = cvId || page.cvId;
+    page.entries = entries;
     // The names of the other CVs, for the picker. Only when there is more than one.
-    choices = (await send({ type: 'cv:choices' })).cvs || [];
+    page.choices = (await send({ type: 'cv:choices' })).cvs || [];
     siteAuto = Boolean((await send({ type: 'site:auto' })).auto);
     if (DEV) console.log('[epimoni] profile fields:', profile ? Object.keys(profile).length : 0);
     // Nothing to fill from. That is one state, whatever the reason: no account, no hand-off,
@@ -314,14 +265,14 @@
     if (auto && !run.filled.length && !run.suggestions.length) return;
     if (DEV && run.errors.length) console.warn('[epimoni] fillers:', run.errors);
     remember(run);
-    letterTarget = findLetter(run);
+    page.letter = findLetter(run);
     outline(run.filled);
-    lastRun = run.filled;
+    page.lastRun = run.filled;
     lastSuggestions = run.suggestions;
     dismissed = 0;
     reportRun(run);
-    await track(auto && lastRun.length < 2 ? 0 : lastRun.length);
-    banner('filled', lastRun, {
+    await track(auto && page.lastRun.length < 2 ? 0 : page.lastRun.length);
+    banner('filled', page.lastRun, {
       auto,
       suggested: run.suggestions.length,
       ai: run.ai,
@@ -401,19 +352,22 @@
         const run = await engine(ctx, handled);
         run.entries = ctx.entries;
         remember(run);
-        const letterAppeared = !letterTarget && findLetter(run);
-        if (letterAppeared) letterTarget = letterAppeared;
-        if (letterAppeared && ui?.host.isConnected) ui.letter?.();
+        const letterAppeared = !page.letter && findLetter(run);
+        if (letterAppeared) page.letter = letterAppeared;
+        if (letterAppeared && page.ui?.host.isConnected) page.ui.letter?.();
         if (watcher !== self || (!run.filled.length && !run.suggestions.length)) return;
         outline(run.filled);
-        lastRun.push(...run.filled);
+        page.lastRun.push(...run.filled);
         lastSuggestions.push(...run.suggestions);
         reportRun(run, { refill: 1 });
-        track(lastRun.length);
-        if (ui?.host.isConnected) {
-          ui.update(lastRun, run.suggestions, { ai: run.ai, leftovers: leftovers(run.blocks, ctx.entries) });
+        track(page.lastRun.length);
+        if (page.ui?.host.isConnected) {
+          page.ui.update(page.lastRun, run.suggestions, {
+            ai: run.ai,
+            leftovers: leftovers(run.blocks, ctx.entries),
+          });
         } else {
-          banner('filled', lastRun, { ai: run.ai, leftovers: leftovers(run.blocks, ctx.entries) });
+          banner('filled', page.lastRun, { ai: run.ai, leftovers: leftovers(run.blocks, ctx.entries) });
         }
       } finally {
         running = false;
@@ -442,7 +396,7 @@
 
   async function undoAll({ quiet = false } = {}) {
     watcher?.stop();
-    for (const { el, outline, radio, undo } of lastRun) {
+    for (const { el, outline, radio, undo } of page.lastRun) {
       // `clearValue` goes through the same native-setter-plus-events path as filling.
       // Assigning `selectedIndex = 0` directly (which this did) clears the DOM while
       // leaving the framework's state holding the old value, so the form still submits it.
@@ -460,7 +414,7 @@
       // Switching CV undoes to refill: not the user rejecting what was filled.
       if (!quiet) report('field_rejected', {});
     }
-    lastRun = [];
+    page.lastRun = [];
     document.getElementById('epimoni-panel')?.remove();
   }
 
@@ -513,20 +467,16 @@
     const select = document.createElement('select');
     select.style.cssText =
       'flex:1;min-width:0;font:inherit;color:#18181b;background:#fff;border:1px solid #e4e4e7;border-radius:6px;padding:2px 4px';
-    for (const c of choices) {
+    for (const c of page.choices) {
       const o = document.createElement('option');
       o.value = c.id;
       o.textContent = c.label || t('opt_cv_untitled');
-      o.selected = c.id === pageCvId;
+      o.selected = c.id === page.cvId;
       select.appendChild(o);
     }
     select.addEventListener(
       'change',
-      byUser(async () => {
-        pageCvId = select.value;
-        await undoAll({ quiet: true });
-        await fill();
-      }),
+      byUser(() => page.refillFrom(select.value)),
     );
     row.appendChild(select);
     return row;
@@ -581,7 +531,7 @@
    */
   function banner(kind, filled = [], counts = {}) {
     document.getElementById('epimoni-panel')?.remove();
-    ui = null;
+    page.ui = null;
     // The panel sits in the host page's DOM, so it lives in a closed shadow root: the page's
     // script can see that a panel exists, but not read it, and it lists CV values the user
     // has not put in any field yet (the "à vérifier" suggestions), which are not the page's to
@@ -597,7 +547,7 @@
     panel.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') host.remove();
     });
-    guards.set(
+    guardPanel(
       host,
       clickGuard(host, root, panel, {
         onRefuse: () => {
@@ -683,7 +633,7 @@
         );
       };
       render(filled, counts);
-      if (choices.length > 1) panel.appendChild(picker());
+      if (page.choices.length > 1) panel.appendChild(picker());
       panel.appendChild(summary);
       const undo = document.createElement('button');
       undo.textContent = t('panel_undo');
@@ -694,12 +644,12 @@
       if (counts.auto) panel.appendChild(autoLine());
       else if (!siteAuto) panel.appendChild(alwaysLine());
       if (tracked) panel.appendChild(trackerLine());
-      ui = {
+      page.ui = {
         host,
         panel,
         update: (list, fresh, c) => {
           render(list, { ...counts, ...c });
-          suggestionSection(panel, fresh, ui.offer);
+          suggestionSection(panel, fresh, page.ui.offer);
         },
       };
     }
@@ -708,14 +658,14 @@
         panel,
         lastSuggestions.filter((x) => !x.accepted && !x.dismissed),
       );
-      ui.offer = offerSection(panel);
+      page.ui.offer = offerSection(page, panel);
       // The letter goes above the analysis. A box that shows up later, on a wizard's second
       // step, gets its section then.
-      ui.letter = () => {
-        if (!ui.letterBox) ui.letterBox = letterSection(panel, ui.offer);
+      page.ui.letter = () => {
+        if (!page.ui.letterBox) page.ui.letterBox = letterSection(page, panel, page.ui.offer);
       };
-      ui.letter();
-      if (!ui.tailorBox) ui.tailorBox = tailorSection(panel, ui.offer);
+      page.ui.letter();
+      if (!page.ui.tailorBox) page.ui.tailorBox = tailorSection(page, panel, page.ui.offer);
     }
 
     const close = document.createElement('button');
@@ -779,9 +729,9 @@
           s.accepted = true;
           if (isFile(s.value)) attached.add(s.el);
           s.el.style.outline = '2px solid #7c5cff';
-          // Joining `lastRun` is what puts it under "tout annuler": an accepted suggestion is
+          // Joining `page.lastRun` is what puts it under "tout annuler": an accepted suggestion is
           // a fill, and it must be as undoable as one.
-          lastRun.push({
+          page.lastRun.push({
             el: s.el,
             key: s.key,
             index: s.index,
@@ -822,597 +772,15 @@
   }
 
   /**
-   * The cover letter, from the AI tier: offered when the form has a letter box and the page
-   * has an advert, written by the backend on one click, and put in the box on a second one.
-   *
-   * Never written into the form on its own. It is prose in the user's name, and the rule for
-   * the AI tier is the same as for an ambiguous field: it proposes, the user decides. A letter
-   * longer than the box accepts is not cut to fit; it is shown with the count, to shorten.
-   */
-  /**
-   * The cover letter for the advert on this page. Offered wherever there is an advert: with a
-   * letter box on the form it can be put in it, and without one (a form that wants the letter
-   * as a file, or none at all yet) it can be copied or saved as a PDF.
-   */
-  function letterSection(panel, before) {
-    if (!posting) posting = extractPosting(document, location.href);
-    if (!posting.ok) return null;
-    const box = letterTarget?.el || null;
-    const max = letterTarget?.max || null;
-
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid #e4e4e7';
-    if (before?.isConnected) panel.insertBefore(wrap, before);
-    else panel.appendChild(wrap);
-    const button = (text, primary) => {
-      const b = document.createElement('button');
-      b.textContent = text;
-      b.style.cssText = primary
-        ? 'margin:8px 6px 0 0;border:1px solid #7c5cff;background:#7c5cff;color:#fff;font-weight:600;border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit'
-        : 'margin:8px 6px 0 0;border:1px solid #e4e4e7;background:#fafafa;border-radius:8px;padding:5px 10px;cursor:pointer;font:inherit;color:#18181b';
-      return b;
-    };
-    const line = (text, color = '#3f3f46') => {
-      const d = document.createElement('div');
-      d.style.color = color;
-      d.textContent = text;
-      wrap.appendChild(d);
-      return d;
-    };
-
-    const idle = () => {
-      wrap.textContent = '';
-      line(t(box ? 'panel_letter_found' : 'panel_letter_offer'));
-      if (max) line(t('panel_letter_limit', [String(max)]), '#71717a');
-      const go = button(t('panel_letter_cta'), true);
-      wrap.appendChild(go);
-      if (!pageAi) {
-        go.disabled = true;
-        go.style.opacity = '0.5';
-        go.style.cursor = 'not-allowed';
-        needsAccount(wrap);
-        return;
-      }
-      go.addEventListener('click', byUser(write));
-      const note = line('', '#71717a');
-      note.style.fontSize = '12px';
-      send({ type: 'tier' }).then((tier) => {
-        if (tier.paid) note.textContent = t('panel_tier_paid');
-        else if (tier.rate_limited)
-          note.textContent = t('panel_tier_spent', [String(Math.ceil((tier.reset_seconds || 0) / 60))]);
-        else note.textContent = t('panel_tier_free');
-      });
-    };
-
-    async function write() {
-      wrap.textContent = '';
-      line(t('panel_letter_writing'), '#71717a');
-      const res = await send({
-        type: 'letter',
-        posting,
-        cv_id: pageCvId,
-        max_chars: max,
-        host: location.hostname,
-        lang: chrome.i18n.getUILanguage().slice(0, 2),
-      });
-      wrap.textContent = '';
-      if (!res.ok) {
-        const WHY = {
-          quota: () => t('panel_quota', [waitLabel(res.seconds)]),
-          expired: () => t('panel_stale'),
-          'no-cv': () => t('panel_no_cv'),
-          'too-long': () => t('panel_too_long'),
-          network: () => t('panel_offline'),
-          empty: () => t('panel_letter_empty'),
-        };
-        line((WHY[res.kind] || (() => t('panel_analyse_failed')))());
-        const retry = button(t('panel_retry'));
-        retry.addEventListener('click', byUser(write));
-        wrap.appendChild(retry);
-        return;
-      }
-      const fits = !(box && box.maxLength > 0 && res.text.length > box.maxLength);
-      line(
-        max
-          ? t('panel_letter_count_limit', [String(res.chars), String(max)])
-          : t('panel_letter_count', [String(res.chars)]),
-        fits && res.within !== false ? '#71717a' : '#b45309',
-      );
-      const preview = document.createElement('div');
-      preview.style.cssText =
-        'margin-top:6px;max-height:160px;overflow:auto;white-space:pre-wrap;border:1px solid #e4e4e7;border-radius:8px;padding:8px;background:#fafafa;color:#18181b;font-size:12px';
-      preview.textContent = res.text;
-      wrap.appendChild(preview);
-      if (!fits) line(t('panel_letter_too_long'), '#b45309');
-      const insert = button(t('panel_letter_insert'), true);
-      insert.disabled = !fits;
-      if (!box) insert.hidden = true;
-      insert.addEventListener(
-        'click',
-        byUser(async () => {
-          if (hasUserValue(box)) return; // the user started writing their own meanwhile
-          const { ok } = await writeOne(box, res.text, null);
-          if (!ok) return;
-          const prev = box.style.outline;
-          box.style.outline = '2px solid #7c5cff';
-          // Under "tout annuler" like any fill.
-          lastRun.push({
-            el: box,
-            key: 'cover_letter',
-            value: res.text,
-            via: 'letter',
-            outline: prev,
-            undo: null,
-          });
-          report('field_accepted', { key: 'cover_letter' });
-          insert.remove();
-          line(t('panel_letter_inserted'), '#15803d');
-        }),
-      );
-      const copy = button(t('panel_letter_copy'));
-      copy.addEventListener(
-        'click',
-        byUser(() =>
-          navigator.clipboard?.writeText(res.text).then(() => (copy.textContent = t('panel_letter_copied'))),
-        ),
-      );
-      // A PDF made on this computer from the letter and the CV's name and contact: for a form
-      // that wants the letter as a file, or for sending it some other way.
-      const pdf = button(t('panel_letter_pdf'));
-      pdf.addEventListener(
-        'click',
-        byUser(async () => {
-          const file = await send({
-            type: 'letter:pdf',
-            paragraphs: res.paragraphs || res.text.split(/\n\n+/),
-            subject: res.subject || '',
-            company: posting.organisation || '',
-            cv_id: pageCvId,
-          });
-          if (!file.data) return;
-          const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-          a.download = file.name;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-        }),
-      );
-      wrap.append(insert, copy, pdf);
-    }
-
-    idle();
-    // The popup's "Rédiger ma lettre": the click there is the user's, so it runs from here.
-    if (ui) ui.runLetter = () => (pageAi ? write() : null);
-    return wrap;
-  }
-
-  /** The field a rewrite changed, in the user's words: "Expérience 2", "Compétences". */
-  function changedField(key) {
-    const m = /^experience\.(\d+)\./.exec(key);
-    if (m) return `${t('cvsection_work')} ${Number(m[1]) + 1}`;
-    const names = {
-      title: 'field_current_title',
-      summary: 'field_summary',
-      skills: 'opt_skills',
-      languages: 'opt_languages',
-      certifications: 'cvsection_certificates',
-    };
-    return names[key] ? t(names[key]) : key;
-  }
-
-  /**
-   * "Adapter mon CV à cette offre": the AI rewrites the CV for the advert on this page and the
-   * result is a new CV in the library, beside the original, which stays as it was. From here
-   * the user can fill this form from it (its PDF goes into the CV upload), download that PDF,
-   * or read it over in the dashboard. Spends only on a click.
-   */
-  function tailorSection(panel, before) {
-    if (!posting) posting = extractPosting(document, location.href);
-    if (!posting.ok) return null;
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid #e4e4e7';
-    if (before?.isConnected) panel.insertBefore(wrap, before);
-    else panel.appendChild(wrap);
-    const button = (text, primary) => {
-      const b = document.createElement('button');
-      b.textContent = text;
-      b.style.cssText = primary
-        ? 'margin:8px 6px 0 0;border:1px solid #7c5cff;background:#7c5cff;color:#fff;font-weight:600;border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit'
-        : 'margin:8px 6px 0 0;border:1px solid #e4e4e7;background:#fafafa;border-radius:8px;padding:5px 10px;cursor:pointer;font:inherit;color:#18181b';
-      return b;
-    };
-    const line = (text, color = '#3f3f46') => {
-      const d = document.createElement('div');
-      d.style.color = color;
-      d.textContent = text;
-      wrap.appendChild(d);
-      return d;
-    };
-
-    const download = async (id) => {
-      const file = await send({ type: 'cv-file', id });
-      if (!file.data) return;
-      const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      a.download = file.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    };
-
-    const idle = () => {
-      wrap.textContent = '';
-      // Filled from a CV already adapted (to this offer or another): adapting it again would
-      // spend a call to rewrite a rewrite. Say so, and keep what is useful.
-      const inUse = choices.find((c) => c.id === pageCvId);
-      if (inUse?.tailored) {
-        line(t('panel_tailor_in_use', [inUse.label || '']), '#15803d');
-        const pdf = button(t('panel_tailor_pdf'));
-        pdf.addEventListener(
-          'click',
-          byUser(() => download(inUse.id)),
-        );
-        const review = button(t('panel_tailor_review'));
-        review.addEventListener(
-          'click',
-          byUser(() => send({ type: 'open-options' })),
-        );
-        wrap.append(pdf, review);
-        return;
-      }
-      line(t('panel_tailor_offer'));
-      const go = button(t('panel_tailor_cta'));
-      wrap.appendChild(go);
-      if (!pageAi) {
-        go.disabled = true;
-        go.style.opacity = '0.5';
-        go.style.cursor = 'not-allowed';
-        needsAccount(wrap);
-        return;
-      }
-      go.addEventListener('click', byUser(run));
-    };
-
-    const failed = (res, again) => {
-      const WHY = {
-        quota: () => t('panel_quota', [waitLabel(res.seconds)]),
-        expired: () => t('panel_stale'),
-        'no-cv': () => t('panel_no_cv'),
-        'too-long': () => t('panel_too_long'),
-        network: () => t('panel_offline'),
-        empty: () => t('panel_tailor_empty'),
-        'library-full': () => t('panel_tailor_full'),
-      };
-      line((WHY[res.kind] || (() => t('panel_analyse_failed')))());
-      const retry = button(t('panel_retry'));
-      retry.addEventListener('click', byUser(again));
-      wrap.appendChild(retry);
-    };
-
-    async function run() {
-      wrap.textContent = '';
-      line(t('panel_tailor_working'), '#71717a');
-      const res = await send({
-        type: 'tailor',
-        posting,
-        cv_id: pageCvId,
-        host: location.hostname,
-        lang: chrome.i18n.getUILanguage().slice(0, 2),
-      });
-      wrap.textContent = '';
-      if (!res.ok) return failed(res, run);
-      if (res.saved) return done(res.saved);
-      review(res.proposals);
-    }
-
-    /**
-     * Every proposal with a box to tick. A rewrite of what the CV says is ticked; one that
-     * adds something the CV did not say (a bullet, a skill, a summary where there was none) is
-     * not, and says why: only the user knows whether they did it.
-     */
-    function review(proposals) {
-      wrap.textContent = '';
-      line(t('panel_tailor_review_intro', [String(proposals.length)]));
-      const boxes = [];
-      for (const p of proposals) {
-        const row = document.createElement('label');
-        row.style.cssText = 'display:flex;gap:7px;align-items:flex-start;margin-top:8px;cursor:pointer';
-        const box = document.createElement('input');
-        box.type = 'checkbox';
-        box.checked = !p.adds;
-        box.style.cssText = 'margin:3px 0 0;accent-color:#7c5cff';
-        boxes.push([box, p.i]);
-        const body = h(
-          'div',
-          'min-width:0;font-size:12px;color:#3f3f46',
-          h('b', null, changedField(p.key)),
-          p.adds ? h('div', 'color:#b45309', t('panel_tailor_adds')) : null,
-          h(
-            'div',
-            'white-space:pre-wrap;max-height:84px;overflow:auto;margin-top:2px;padding:4px 6px;background:#fafafa;border:1px solid #e4e4e7;border-radius:6px;color:#18181b',
-            p.improved,
-          ),
-          p.reason ? h('div', 'color:#71717a;margin-top:2px', p.reason) : null,
-        );
-        row.append(box, body);
-        wrap.appendChild(row);
-      }
-      const make = button(t('panel_tailor_make'), true);
-      const note = line('', '#b45309');
-      make.addEventListener(
-        'click',
-        byUser(async () => {
-          const accept = boxes.filter(([b]) => b.checked).map(([, i]) => i);
-          if (!accept.length) {
-            note.textContent = t('panel_tailor_none');
-            return;
-          }
-          make.disabled = true;
-          const saved = await send({ type: 'tailor:save', posting, cv_id: pageCvId, accept });
-          if (!saved.ok) {
-            make.disabled = false;
-            note.textContent = t(
-              saved.kind === 'library-full' ? 'panel_tailor_full' : 'panel_analyse_failed',
-            );
-            return;
-          }
-          done(saved);
-        }),
-      );
-      wrap.insertBefore(make, note);
-      // The panel can be long by now (fill, tracker, skills, letter): bring the list up.
-      wrap.scrollIntoView({ block: 'nearest' });
-    }
-
-    function done(saved) {
-      wrap.textContent = '';
-      line(t('panel_tailor_done', [saved.label]), '#15803d');
-      const use = button(t('panel_tailor_use'), true);
-      use.addEventListener(
-        'click',
-        byUser(async () => {
-          pageCvId = saved.cv_id;
-          await undoAll({ quiet: true });
-          await fill();
-        }),
-      );
-      const pdf = button(t('panel_tailor_pdf'));
-      pdf.addEventListener(
-        'click',
-        byUser(() => download(saved.cv_id)),
-      );
-      const reviewBtn = button(t('panel_tailor_review'));
-      reviewBtn.addEventListener(
-        'click',
-        byUser(() => send({ type: 'open-options' })),
-      );
-      wrap.append(use, pdf, reviewBtn);
-      wrap.scrollIntoView({ block: 'nearest' });
-    }
-
-    idle();
-    // The popup's "Adapter mon CV": the click there is the user's, so it runs from here.
-    if (ui) ui.runTailor = () => (pageAi ? run() : null);
-    return wrap;
-  }
-
-  /**
-   * "Vos compétences citées dans l'annonce": the free half of reading an advert. A plain match
-   * of the CV's skills against the advert's text, on this machine, with a button that marks
-   * them in the page. What it cannot say (what the advert asks for that the CV lacks, and how
-   * much that matters) is the paid analysis just below it.
-   */
-  function skillSection(panel) {
-    const terms = skillTerms(pageEntries);
-    if (!terms.length) return;
-    const { found } = mentions(terms, posting.text);
-    const box = document.createElement('div');
-    box.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid #e4e4e7;color:#3f3f46';
-    const head = document.createElement('div');
-    head.textContent = found.length
-      ? t('panel_skills_found', [String(found.length), String(terms.length)])
-      : t('panel_skills_none');
-    box.appendChild(head);
-    if (found.length) {
-      const list = document.createElement('div');
-      list.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-top:6px';
-      for (const term of found) {
-        const chip = document.createElement('span');
-        chip.textContent = term;
-        chip.style.cssText =
-          'border-radius:999px;padding:1px 8px;background:#efebff;color:#4c1d95;font-size:12px;white-space:nowrap';
-        list.appendChild(chip);
-      }
-      box.appendChild(list);
-      const toggle = document.createElement('button');
-      const label = () => t(highlighted ? 'panel_skills_unmark' : 'panel_skills_mark');
-      toggle.textContent = label();
-      toggle.style.cssText =
-        'margin-top:7px;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:#7c5cff;font-weight:600';
-      toggle.addEventListener(
-        'click',
-        byUser(() => {
-          highlighted = !highlighted;
-          const marked = highlightTerms(highlighted ? found : []);
-          if (highlighted && !marked) highlighted = false; // nothing drawable: say so by not toggling
-          toggle.textContent = label();
-        }),
-      );
-      box.appendChild(toggle);
-    }
-    panel.appendChild(box);
-  }
-
-  /**
-   * The offer half of the panel: is this advert worth applying to, and where am I short.
-   *
-   * It offers, it never runs on its own. Extraction is free, but the comparison is a metered
-   * LLM call, and spending somebody's hourly quota because they opened a page is both a cost
-   * and a consent problem. One click, and only after they ask.
-   *
-   * It needs a paired account. A free account gets one analysis a day, the website's own
-   * window, and a paying customer is not metered at all. The cost is named *before* the
-   * button, not discovered as a refusal afterwards.
-   */
-  function offerSection(panel) {
-    if (!posting) posting = extractPosting(document, location.href);
-    if (!posting.ok) return null; // not a posting page, or a wall, so say nothing rather than guess
-    skillSection(panel);
-
-    const box = document.createElement('div');
-    box.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid #e4e4e7';
-    panel.appendChild(box);
-
-    // Replaces what the section says; the nodes are built with `h`, never parsed.
-    const say = (...nodes) => box.replaceChildren(...nodes.filter(Boolean));
-    // The plans on the site's home page, in the user's language: /#pricing, /en/#pricing…
-    const lang = chrome.i18n.getUILanguage().slice(0, 2);
-    const plans = `https://www.epimoni30.com/${['en', 'es', 'pt', 'pl', 'it'].includes(lang) ? `${lang}/` : ''}#pricing`;
-    const cta = (parent, href, text) => {
-      const a = document.createElement('a');
-      a.href = href;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.textContent = text;
-      a.style.cssText = 'display:inline-block;margin-top:8px;color:#7c5cff;font-weight:600';
-      parent.appendChild(a);
-      return a;
-    };
-
-    const idle = () => {
-      say(h('div', 'color:#3f3f46;margin-bottom:8px', t('panel_offer_found')));
-      const go = document.createElement('button');
-      go.textContent = t('panel_analyse_cta');
-      go.style.cssText =
-        'border:1px solid #7c5cff;background:#7c5cff;color:#fff;font-weight:600;border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit';
-      box.appendChild(go);
-      if (!pageAi) {
-        go.disabled = true;
-        go.style.opacity = '0.5';
-        go.style.cursor = 'not-allowed';
-        needsAccount(box);
-        return;
-      }
-      go.addEventListener('click', byUser(run));
-
-      // What this click costs, written beside the button rather than after it. Asked
-      // asynchronously so the button is live immediately: the answer only adds a line.
-      const note = document.createElement('div');
-      note.style.cssText = 'margin-top:7px;color:#71717a;font-size:12px';
-      box.appendChild(note);
-      send({ type: 'tier' }).then((tier) => {
-        if (tier.paid) note.textContent = t('panel_tier_paid');
-        else if (tier.rate_limited) {
-          note.textContent = t('panel_tier_spent', [String(Math.ceil((tier.reset_seconds || 0) / 60))]);
-          // The free daily run is spent: the way past the wait is a plan, said before the click
-          // rather than only after a refused one.
-          cta(note, plans, t('panel_quota_cta')).style.display = 'block';
-        } else note.textContent = t('panel_tier_free');
-      });
-    };
-
-    async function run() {
-      say(h('div', 'color:#71717a', t('panel_analysing')));
-      const res = await send({
-        type: 'analyse',
-        cv_id: pageCvId,
-        posting,
-        host: location.hostname,
-        lang: chrome.i18n.getUILanguage().slice(0, 2),
-      });
-
-      if (res.ok) {
-        const { score, weakest } = res.teaser || {};
-        const gaps = (weakest || []).map((w) =>
-          h('li', null, `${t(`section_${w.name}`)}: ${money(w.score)}`),
-        );
-        say(
-          score === null || score === undefined
-            ? null
-            : h('div', 'font-size:15px;font-weight:700', t('panel_match', [money(score)])),
-          ...(gaps.length
-            ? [
-                h('div', 'color:#71717a;margin-top:6px', t('panel_weakest')),
-                h('ul', 'margin:4px 0 0;padding-left:18px;color:#3f3f46', ...gaps),
-              ]
-            : []),
-        );
-        // `linkable` is the worker's answer, not a guess from `ml_id`: only a paired account
-        // can open the run on the site, because /editeur reads it back through a session that
-        // owns it. Offering the link to an anonymous caller sends them to a page that finds
-        // nothing, which is worse than not offering it.
-        if (res.ml_id && res.linkable) {
-          const link = cta(box, fullAnalysisHref(res), t('panel_see_full'));
-          // The click is the hand-off. The run itself is already paid for: the site reads it
-          // back through the unmetered `/ml/detail/{ml_id}`.
-          link.addEventListener('click', () => report('handoff_site', { host: location.hostname }));
-        } else if (res.ml_id) {
-          // Nothing to link to, so the offer is the thing an account would buy: keeping this.
-          cta(box, 'https://www.epimoni30.com/extension-chrome', t('panel_keep_analysis'));
-        }
-        return;
-      }
-
-      // Each refusal means something different, and a single "ça n'a pas marché" would hide
-      // the only one the user can act on.
-      const WHY = {
-        quota: () => t('panel_quota', [waitLabel(res.seconds)]),
-        expired: () => t('panel_stale'),
-        'no-cv': () => t('panel_no_cv'),
-        'too-long': () => t('panel_too_long'),
-        network: () => t('panel_offline'),
-        // The comparison came back having assessed nothing. The hour is not spent (the
-        // backend refunds the window when it refuses) so the one thing to offer is another go.
-        empty: () => t('panel_empty'),
-      };
-      say(h('div', 'color:#3f3f46', (WHY[res.kind] || (() => t('panel_analyse_failed')))()));
-      if (res.kind === 'empty' || res.kind === 'failed' || res.kind === 'network') {
-        const retry = document.createElement('button');
-        retry.textContent = t('panel_retry');
-        retry.style.cssText =
-          'margin-top:8px;border:1px solid #e4e4e7;background:#fafafa;border-radius:8px;padding:5px 10px;cursor:pointer;font:inherit;color:#18181b';
-        // The user's click, not an automatic second attempt: a retry is another model call,
-        // and spending one on every occurrence without being asked trades a visible failure
-        // for an invisible bill.
-        retry.addEventListener('click', byUser(run));
-        box.appendChild(retry);
-      }
-      if (res.kind === 'no-cv') {
-        // The CV is the user's to fix and the editor is where they fix it: an extension
-        // page, so it goes through the worker rather than through an href.
-        const b = document.createElement('button');
-        b.textContent = t('panel_add_cv');
-        b.style.cssText =
-          'margin-top:8px;border:1px solid #e4e4e7;background:#fafafa;border-radius:8px;padding:5px 10px;cursor:pointer;font:inherit;color:#18181b';
-        b.addEventListener(
-          'click',
-          byUser(() => send({ type: 'open-options' })),
-        );
-        box.appendChild(b);
-      } else if (res.kind === 'quota') {
-        cta(box, plans, t('panel_quota_cta'));
-      } else if (res.kind === 'expired') {
-        cta(box, 'https://www.epimoni30.com/extension-chrome', t('panel_open_epimoni'));
-      }
-    }
-
-    idle();
-    // The popup's "Analyser l'offre": the click there is the user's, so it runs from here.
-    if (ui) ui.runAnalyse = () => (pageAi ? run() : null);
-    return box;
-  }
-
-  /**
    * A line in the panel when the popup asked for something this page cannot give: no advert
    * to analyse, no letter box to write for.
    */
   function panelNote(key) {
-    if (!ui?.panel) return;
+    if (!page.ui?.panel) return;
     const d = document.createElement('div');
     d.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid #e4e4e7;color:#b45309';
     d.textContent = t(key);
-    ui.panel.appendChild(d);
+    page.ui.panel.appendChild(d);
   }
 
   // `after` is the popup's AI action, run after the fill that finds the advert and the letter
@@ -1420,9 +788,9 @@
   chrome.runtime.onMessage.addListener((msg, _s, respond) => {
     if (msg?.type === 'fill') {
       fill().then(() => {
-        if (msg.after === 'analyse') (ui?.runAnalyse || (() => panelNote('panel_no_advert')))();
-        else if (msg.after === 'letter') (ui?.runLetter || (() => panelNote('panel_no_letter_box')))();
-        else if (msg.after === 'tailor') (ui?.runTailor || (() => panelNote('panel_no_advert')))();
+        if (msg.after === 'analyse') (page.ui?.runAnalyse || (() => panelNote('panel_no_advert')))();
+        else if (msg.after === 'letter') (page.ui?.runLetter || (() => panelNote('panel_no_letter_box')))();
+        else if (msg.after === 'tailor') (page.ui?.runTailor || (() => panelNote('panel_no_advert')))();
       });
       respond({ ok: true });
     }
@@ -1452,15 +820,15 @@
   let ended = false;
   function endSession() {
     if (ended) return;
-    if (!lastRun.length && !lastSuggestions.length) return; // nothing happened; say nothing
+    if (!page.lastRun.length && !lastSuggestions.length) return; // nothing happened; say nothing
     ended = true;
-    const accepted = lastRun.filter((f) => f.via === 'suggest').length;
+    const accepted = page.lastRun.filter((f) => f.via === 'suggest').length;
     send({
       type: 'report',
       name: 'ext_session_end',
       meta: {
         host: location.hostname,
-        filled: lastRun.length - accepted,
+        filled: page.lastRun.length - accepted,
         accepted,
         rejected: dismissed,
         // The number `fill_run` cannot know, and the reason this event is worth sending at

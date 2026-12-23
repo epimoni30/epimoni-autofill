@@ -21,6 +21,7 @@ import {
   normalizeCvDoc,
   toJsonResume,
 } from '../shared/cvdoc.js';
+import { waitLabel } from '../shared/wait.js';
 import { initImporter } from './importer.js';
 
 const send = (msg) => new Promise((r) => chrome.runtime.sendMessage(msg, (x) => r(x || {})));
@@ -368,7 +369,7 @@ function startRename(main, title, row) {
  */
 async function switchTo(row) {
   const note = dirty ? t('opt_library_saved_first') : '';
-  if (dirty) await save({ quiet: true });
+  if (dirty && !(await save({ quiet: true }))) return;
   await send({ type: 'cv:activate', id: row.id });
   await load();
   el('library-msg').textContent = [
@@ -507,8 +508,7 @@ async function renderStatus() {
     if (!tier.ai) {
       if (!state.paired) line(box, t('opt_ai_needs_account'), 'muted');
     } else if (tier.paid) line(box, t('opt_tier_paid'), 'ok');
-    else if (tier.rate_limited)
-      line(box, t('opt_tier_spent', [String(Math.ceil((tier.reset_seconds || 0) / 60))]), 'muted');
+    else if (tier.rate_limited) line(box, t('opt_tier_spent', [waitLabel(tier.reset_seconds)]), 'muted');
     else line(box, t('opt_tier_free'), 'muted');
   });
 }
@@ -531,6 +531,7 @@ async function load() {
   await renderStatus();
 }
 
+/** Whether it was saved: a caller about to show another CV must not, when it was not. */
 async function save({ quiet = false } = {}) {
   cv = collect();
   const extras = {};
@@ -541,13 +542,19 @@ async function save({ quiet = false } = {}) {
   await send({ type: 'extras', extras });
   if (res.error === 'library-full') {
     el('library-msg').textContent = t('opt_library_full', [String(res.max || '')]);
-    return;
+    return false;
+  }
+  if (!res.ok) {
+    // Not saved: the page keeps what was typed, and stays "unsaved" so leaving it still warns.
+    el('saved').textContent = t('opt_save_failed');
+    return false;
   }
   if (res.id) activeId = res.id;
   dirty = false;
   if (!quiet) el('saved').textContent = res.analysable ? t('opt_saved') : t('opt_saved_thin');
   await renderStatus();
   await renderLibrary();
+  return true;
 }
 
 /** Called once by the dashboard, when the page opens. */
@@ -604,7 +611,7 @@ export async function initCv() {
       }
       // An imported file is a new document. It used to replace whatever was open, which is
       // the same silent destruction the one-slot design caused everywhere else.
-      if (dirty) await save({ quiet: true });
+      if (dirty && !(await save({ quiet: true }))) return;
       const res = await send({
         type: 'cv:save',
         cv: parsed,
@@ -615,6 +622,7 @@ export async function initCv() {
         el('import-msg').textContent = t('opt_library_full', [String(res.max || '')]);
         return;
       }
+      if (!res.ok) throw new Error('not saved');
       dirty = false;
       await load();
       el('import-msg').textContent = t('opt_import_ok');
@@ -629,7 +637,7 @@ export async function initCv() {
   el('cv-file-choose').addEventListener('click', () => el('cv-file-input').click());
   el('cv-file-preview').addEventListener('click', async () => {
     // The file as it would be sent: made from the CV as saved, so unsaved edits are saved first.
-    if (dirty) await save({ quiet: true });
+    if (dirty && !(await save({ quiet: true }))) return;
     const res = await send({ type: 'cv:file:get', id: activeId });
     if (!res.ok) return;
     const bytes = Uint8Array.from(atob(res.data), (c) => c.charCodeAt(0));
@@ -683,7 +691,7 @@ export async function initCv() {
   });
 
   el('new-cv').addEventListener('click', async () => {
-    if (dirty) await save({ quiet: true });
+    if (dirty && !(await save({ quiet: true }))) return;
     const res = await send({ type: 'cv:save', cv: createEmptyCv(), source: 'local' });
     if (res.error === 'library-full') {
       el('library-msg').textContent = t('opt_library_full', [String(res.max || '')]);

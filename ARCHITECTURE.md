@@ -57,7 +57,9 @@ src/shared/pdf.js       a CV as a PDF, written by hand: the file sent when the u
 src/shared/pdftext.js   the text of a PDF, read locally (pdfcrypt.js opens empty-password ones)
 src/shared/sites.js     the sites where the user turned automatic filling on
 src/shared/applications.js  the application tracker: one entry per job page filled, local only
-src/background/index.js the core worker: the library, the fill profile, the toolbar click
+src/shared/serial.js    a queue: storage has no transactions, so every read-modify-write takes a turn
+src/shared/wait.js      the wait before the next free analysis, worded once for every surface
+src/background/index.js the core worker: the library, the fill profile, every surface's messages
 src/dashboard/          the extension's one page, behind a menu: the CV (cv.js, the only surface
                         that can create one) and the applications (applications.js)
 src/content/fill.js     one fill of one page: scan, describe, resolve, write, fillers wired in
@@ -66,6 +68,8 @@ src/content/resolve.js  described control → canonical profile key (pure)
 src/content/guard.js    the only API a filler acts through
 src/content/posting.js  the job advert on the page → text worth analysing
 src/content/keywords.js which of the CV's skills the advert names, and marking them in the page
+src/content/panel/      the in-page panel: ui.js (nodes, guarded buttons, refusals) and one file per
+                        section; index.js gives them one `page` object and nothing else
 src/content/framegate.js whether a form in a frame is on screen, before anything is written into it
 src/schema/fields.js    every canonical field: its shape, and where it lives in JSON Résumé
 src/schema/fluency.js   language levels on one CEFR scale, and the one option a level fits

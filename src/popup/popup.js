@@ -6,6 +6,8 @@
 // The AI actions are for a paired Epimoni account and are shown disabled without one, with
 // the step that turns them on. Every string goes through `chrome.i18n`.
 
+import { waitLabel } from '../shared/wait.js';
+
 const send = (msg) => new Promise((r) => chrome.runtime.sendMessage(msg, (x) => r(x || {})));
 const el = (id) => document.getElementById(id);
 const t = (key, subs) => chrome.i18n.getMessage(key, subs) || key;
@@ -123,7 +125,7 @@ async function renderAi(state) {
   const tier = await send({ type: 'tier' });
   if (tier.paid) note.textContent = t('popup_tier_paid');
   else if (tier.rate_limited) {
-    note.textContent = t('popup_tier_spent', [String(Math.ceil((tier.reset_seconds || 0) / 60))]);
+    note.textContent = t('popup_tier_spent', [waitLabel(tier.reset_seconds)]);
     note.appendChild(document.createElement('br'));
     link(note, PLANS, t('panel_quota_cta')).style.display = 'inline-block';
   } else note.textContent = t('popup_tier_free');

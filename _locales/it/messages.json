@@ -452,7 +452,7 @@
     "message": "1 analisi al giorno con l'account gratuito."
   },
   "panel_tier_spent": {
-    "message": "Analisi già usata. La prossima tra $MINUTES$ min.",
+    "message": "Analisi già usata. La prossima tra $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"
@@ -493,7 +493,7 @@
     "message": "1 analisi al giorno (account gratuito)"
   },
   "popup_tier_spent": {
-    "message": "Analisi usata. La prossima tra $MINUTES$ min.",
+    "message": "Analisi usata. La prossima tra $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"
@@ -728,8 +728,11 @@
   "opt_ai_needs_account": {
     "message": "L'analisi degli annunci e la lettera di presentazione richiedono un account Epimoni collegato."
   },
+  "opt_save_failed": {
+    "message": "Salvataggio non riuscito: le modifiche non sono ancora salvate. Riprovi."
+  },
   "opt_tier_spent": {
-    "message": "Analisi usata. La prossima tra $MINUTES$ min.",
+    "message": "Analisi usata. La prossima tra $MINUTES$.",
     "placeholders": {
       "minutes": {
         "content": "$1"

@@ -190,3 +190,26 @@ test('disconnecting an account keeps every CV', async () => {
     'the account is gone, the documents are still theirs',
   );
 });
+
+test('two changes made at the same moment are both kept', async () => {
+  seed(undefined);
+  await Promise.all([
+    store.write({ extras: { city: 'Lyon' } }),
+    store.saveCv({ cv: doc('Camille'), label: 'Court' }),
+  ]);
+  const state = await store.read();
+  assert.equal(state.extras.city, 'Lyon');
+  assert.equal(state.cvs.length, 1);
+});
+
+test('a write that fails is reported, and does not block the next one', async () => {
+  seed(undefined);
+  const { set } = chrome.storage.local;
+  chrome.storage.local.set = async () => {
+    throw new Error('QUOTA_BYTES');
+  };
+  await assert.rejects(store.write({ extras: { city: 'Lyon' } }), /QUOTA/);
+  chrome.storage.local.set = set;
+  await store.write({ extras: { city: 'Nantes' } });
+  assert.equal((await store.read()).extras.city, 'Nantes');
+});
