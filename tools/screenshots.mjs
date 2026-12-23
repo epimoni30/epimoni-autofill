@@ -10,15 +10,15 @@
 // Output: store/screenshots/<lang>-<n>-<name>.png and store/promo-<lang>-440x280.png.
 // `npm run store` does all of it for both languages and leaves a production dist/ behind.
 
-import { createServer } from 'node:http';
-import { readFile, mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { loadChromium } from './chromium.mjs';
+import { serveFiles } from './serve-files.mjs';
 import { toProfile } from '../src/shared/cvdoc.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -38,25 +38,11 @@ const extId = [...createHash('sha256').update(DIST).digest('hex').slice(0, 32)]
   .map((c) => 'abcdefghijklmnop'[parseInt(c, 16)])
   .join('');
 
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.png': 'image/png',
-};
-const server = createServer(async (req, res) => {
-  try {
-    // store/ holds the styled pages the listing shows (and icons/ the tile's mark); everything
-    // else is a test fixture.
-    const path = req.url.split('?')[0].replace(/^\//, '');
-    const body = await readFile(/^(store|icons)\//.test(path) ? join(ROOT, path) : join(FIXTURES, path));
-    res.writeHead(200, { 'content-type': MIME[extname(path)] || 'text/plain' });
-    res.end(body);
-  } catch {
-    res.writeHead(404);
-    res.end();
-  }
+// store/ holds the styled pages the listing shows (and icons/ the tile's mark); everything else
+// is a test fixture.
+const server = await serveFiles(FIXTURES, {
+  mounts: { store: join(ROOT, 'store'), icons: join(ROOT, 'icons') },
 });
-await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
 
 const chromium = await loadChromium();

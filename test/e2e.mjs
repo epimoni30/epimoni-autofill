@@ -8,14 +8,14 @@
 // The `externally_connectable` handshake is covered by test/pair.test.mjs, not here. The site
 // *bridge* is exercised here, on a page Playwright serves as https://www.epimoni30.com.
 
-import { createServer } from 'node:http';
-import { readFile, mkdtemp } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { loadChromium } from '../tools/chromium.mjs';
+import { serveFiles } from '../tools/serve-files.mjs';
 import { toProfile } from '../src/shared/cvdoc.js';
 
 const chromium = await loadChromium();
@@ -42,18 +42,7 @@ watchdog.unref?.();
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const DIST = join(HERE, '..', 'dist');
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
-const server = createServer(async (req, res) => {
-  try {
-    const body = await readFile(join(HERE, 'fixtures', req.url.split('?')[0].replace(/^\//, '')));
-    res.writeHead(200, { 'content-type': MIME[extname(req.url.split('?')[0])] || 'text/plain' });
-    res.end(body);
-  } catch {
-    res.writeHead(404);
-    res.end();
-  }
-});
-await new Promise((r) => server.listen(0, r));
+const server = await serveFiles(join(HERE, 'fixtures'));
 const base = `http://127.0.0.1:${server.address().port}`;
 
 const profile = toProfile(JSON.parse(readFileSync(join(HERE, 'cv.fixture.json'), 'utf8')), {

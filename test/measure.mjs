@@ -11,12 +11,11 @@
 // Fixtures are served over HTTP rather than file:// so that the iframe case is genuinely
 // same-origin, the way an embedded ATS form is in production.
 
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadChromium } from '../tools/chromium.mjs';
+import { serveFiles } from '../tools/serve-files.mjs';
 import { toEntries, toProfile } from '../src/shared/cvdoc.js';
 import { bundleContent } from '../tools/bundle.mjs';
 import { RUNNER_BODY, SAMPLE_EXTRAS, verdictOf } from './scoring.js';
@@ -38,18 +37,7 @@ function bundle() {
 const RUNNER = (profileJson, entriesJson) =>
   `const profile = ${profileJson}; const entries = ${entriesJson};\n${RUNNER_BODY}`;
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
-const server = createServer(async (req, res) => {
-  try {
-    const body = await readFile(join(HERE, 'fixtures', req.url.split('?')[0].replace(/^\//, '')));
-    res.writeHead(200, { 'content-type': MIME[extname(req.url)] || 'text/plain' });
-    res.end(body);
-  } catch {
-    res.writeHead(404);
-    res.end('not found');
-  }
-});
-await new Promise((r) => server.listen(0, r));
+const server = await serveFiles(join(HERE, 'fixtures'));
 const base = `http://127.0.0.1:${server.address().port}`;
 
 const cv = JSON.parse(readFileSync(join(HERE, 'cv.fixture.json'), 'utf8'));

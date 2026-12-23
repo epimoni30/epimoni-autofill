@@ -9,6 +9,17 @@ carries the same number, and the release workflow refuses a tag that does not ma
 
 ## [Unreleased]
 
+### Fixed
+
+- Job adverts that write about markup, or use emoji codes, are read as written. The text was
+  decoded twice.
+
+### Security
+
+- The servers behind the test suites, the screenshots and the playground listen on this machine
+  only and cannot read outside their folder. They are developer tools and were never part of the
+  extension.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added
