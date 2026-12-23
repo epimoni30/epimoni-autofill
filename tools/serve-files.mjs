@@ -28,8 +28,10 @@ export async function serveFiles(root, { port = 0, index = 'index.html', mounts 
       if (!path || path.endsWith('/')) path += index;
       const mount = Object.keys(mounts).find((prefix) => path.startsWith(`${prefix}/`));
       const base = await realpath(mount ? mounts[mount] : root);
-      // Resolved through links before the check, so a link cannot lead out either.
-      const file = await realpath(resolve(base, mount ? path.slice(mount.length + 1) : path));
+      const asked = resolve(base, mount ? path.slice(mount.length + 1) : path);
+      if (!asked.startsWith(base + sep)) throw new Error('outside the served folder');
+      // Checked again with links followed, so a link cannot lead out either.
+      const file = await realpath(asked);
       if (!file.startsWith(base + sep)) throw new Error('outside the served folder');
       const body = await readFile(file);
       res.writeHead(200, { 'content-type': MIME[extname(file)] || 'text/plain' });
