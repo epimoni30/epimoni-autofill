@@ -84,7 +84,7 @@
   /* The applications view: a board, one column per status. Every view shares its width
      (.shell above), so switching views never moves the page. */
   .trk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0 12px; }
-  .board { display: grid; grid-template-columns: repeat(5, minmax(172px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 6px; align-items: start; }
+  .board { display: grid; grid-template-columns: repeat(6, minmax(150px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 6px; align-items: start; }
   .col { background: transparent; border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 0; min-height: 160px; transition: background .12s, border-color .12s; }
   .col.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .col-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin: 0 2px 8px; }
@@ -97,6 +97,11 @@
   .app-meta.where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .app select { width: 100%; margin-top: 4px; padding: 4px 6px; font-size: 12px; }
   .app textarea { min-height: 54px; font-size: 13px; margin-top: 4px; }
+  .app-remind { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .app-remind input { width: 100%; padding: 3px 6px; font-size: 12px; }
+  .app-remind.due span, .trk-due { color: #b45309; font-weight: 600; }
+  :root[data-theme="dark"] .app-remind.due span, :root[data-theme="dark"] .trk-due { color: #fbbf24; }
+  .app-remind button.link { font-size: 12px; padding: 2px 0; }
   .app-foot { display: flex; flex-wrap: wrap; gap: 4px; justify-content: space-between; }
   .app-foot button.link { font-size: 12px; padding: 2px 0; }
   .add-form { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 0 0 12px; }
@@ -273,6 +278,7 @@
       <span id="trk-add-msg" class="warn" role="status"></span>
     </div>
   </form>
+  <p id="trk-due" class="trk-due" role="status" hidden></p>
   <div id="trk-board" class="board" hidden></div>
   <div id="trk-empty" class="empty muted" data-i18n="trk_empty" hidden></div>
   <div class="trk-bar">

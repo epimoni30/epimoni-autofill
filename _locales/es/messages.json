@@ -990,10 +990,10 @@
     "message": "Mis candidaturas"
   },
   "trk_intro": {
-    "message": "Cada formulario que rellena la extensión llega aquí. Arrastre una tarjeta a otra columna cuando su candidatura avance. Esta lista se queda en este ordenador."
+    "message": "Las ofertas que guarda y los formularios que rellena la extensión llegan aquí. Arrastre una tarjeta a otra columna cuando su candidatura avance. Una candidatura enviada recibe un recordatorio a los 7 días, que puede cambiar o quitar. Esta lista se queda en este ordenador."
   },
   "trk_empty": {
-    "message": "Aún no hay candidaturas. Rellene un formulario con la extensión o añada una a mano."
+    "message": "Aún no hay candidaturas. Guarde una oferta desde el menú de la extensión, rellene un formulario o añada una a mano."
   },
   "trk_export": {
     "message": "Exportar (CSV)"
@@ -1566,5 +1566,69 @@
   },
   "field_saved_answer": {
     "message": "Respuesta guardada"
+  },
+  "trk_status_saved": {
+    "message": "Por solicitar"
+  },
+  "popup_save_job": {
+    "message": "Guardar esta oferta"
+  },
+  "popup_saved": {
+    "message": "Guardada en sus candidaturas: $T$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_save_existed": {
+    "message": "Ya está en sus candidaturas: $T$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_follow_up": {
+    "message": "Recordatorio para hacer seguimiento: $D$.",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_remind": {
+    "message": "Recordatorio: $D$",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_remind_due": {
+    "message": "Seguimiento para hoy"
+  },
+  "trk_remind_done": {
+    "message": "Hecho"
+  },
+  "trk_remind_off": {
+    "message": "Quitar"
+  },
+  "trk_remind_add": {
+    "message": "Añadir un recordatorio"
+  },
+  "trk_due_count": {
+    "message": "Candidaturas con seguimiento para hoy: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_col_reminder": {
+    "message": "Recordatorio"
+  },
+  "trk_remind_edit": {
+    "message": "Cambiar"
   }
 }

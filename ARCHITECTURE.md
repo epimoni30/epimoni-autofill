@@ -531,6 +531,18 @@ added by hand (`app:add`, from the dashboard only). With an address it takes tha
 so a later fill of the page updates it rather than adding a twin; without one it gets a key of
 its own and no link. It is core: local storage, no account, no network, like the fill that feeds it.
 
+A job can also be kept before any form exists: the popup's "Save this job" (`app:save`, from the
+popup only) puts the page in the "saved" column, titled from the advert when the page has one.
+Filling it later moves that entry on. Boards often put the form below the job's address
+("/jobs/42/apply"), so a saved job also answers for such a page, but only when the extra part of
+the address names a form: a saved "/jobs" must not swallow every job under it.
+
+A card can carry a reminder, a local date. Sending sets one a week ahead, and an interview, an
+offer or a refusal clears it. A due one shows as a number on the toolbar icon, counted when the
+worker starts and when the list is read or changed. That needs neither `alarms` nor
+`notifications`; the price is that a browser left open overnight updates the number at the next
+page the extension works on rather than at midnight.
+
 An entry is one job page, keyed on its address with tracking parameters and the fragment
 removed (`applicationKey`), so a second fill or a wizard's second step updates it rather than
 adding one. The worker computes that key from the tab the message came from, never from the

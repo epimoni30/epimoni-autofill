@@ -61,6 +61,8 @@ VOS CANDIDATURES EN UN COUP D'ŒIL
 Chaque formulaire rempli rejoint un tableau par colonnes (remplie, envoyée, entretien, offre,
 refusée). Glissez une carte quand ça avance, ajoutez une candidature faite ailleurs, exportez en
 CSV.
+Enregistrez une offre pour plus tard sans rien remplir. Après l'envoi, un rappel vous signale quand
+relancer.
 
 NE RÉÉCRIVEZ PLUS VOS RÉPONSES
 Gardez vos réponses aux questions ouvertes d'un clic : l'extension vous les propose quand un autre
@@ -116,6 +118,8 @@ automatic filling for that site.
 YOUR APPLICATIONS AT A GLANCE
 Every form filled joins a board with a column per status (filled, sent, interview, offer,
 rejected). Drag a card as things move, add an application made elsewhere, export to CSV.
+Save a job for later without filling anything. After you apply, a reminder tells you when to follow
+up.
 
 STOP REWRITING YOUR ANSWERS
 Keep your answers to open questions in one click: the extension offers them when another form asks
@@ -176,6 +180,8 @@ TWOJE APLIKACJE W JEDNYM MIEJSCU
 Każdy wypełniony formularz trafia na tablicę z kolumną dla każdego etapu (wypełniona, wysłana,
 rozmowa, oferta, odrzucona). Przeciągaj karty, gdy coś się zmienia, dodawaj aplikacje złożone
 gdzie indziej, eksportuj do CSV.
+Zapisz ofertę na później bez wypełniania formularza. Po wysłaniu przypomnienie podpowie, kiedy się
+odezwać.
 
 KONIEC Z PISANIEM TYCH SAMYCH ODPOWIEDZI
 Zapisuj odpowiedzi na pytania otwarte jednym kliknięciem: rozszerzenie zaproponuje je, gdy inny
@@ -232,6 +238,8 @@ SUS CANDIDATURAS DE UN VISTAZO
 Cada formulario rellenado se suma a un tablero con una columna por estado (rellenada, enviada,
 entrevista, oferta, rechazada). Arrastre una tarjeta cuando algo avance, añada una candidatura
 hecha en otro sitio y exporte a CSV.
+Guarde una oferta para más tarde sin rellenar nada. Tras el envío, un recordatorio le avisa de cuándo
+hacer seguimiento.
 
 NO REESCRIBA SUS RESPUESTAS
 Guarde con un clic sus respuestas a las preguntas abiertas: la extensión se las propone cuando otro
@@ -289,6 +297,8 @@ SUAS CANDIDATURAS EM UM SÓ LUGAR
 Cada formulário preenchido entra em um quadro com uma coluna por etapa (preenchida, enviada,
 entrevista, proposta, recusada). Arraste um cartão quando algo avançar, adicione uma
 candidatura feita em outro lugar e exporte para CSV.
+Salve uma vaga para depois sem preencher nada. Após o envio, um lembrete avisa quando retomar o
+contato.
 
 NÃO REESCREVA SUAS RESPOSTAS
 Guarde com um clique suas respostas às perguntas abertas: a extensão as oferece quando outro
@@ -345,6 +355,8 @@ LE TUE CANDIDATURE A COLPO D'OCCHIO
 Ogni modulo compilato entra in una bacheca con una colonna per stato (compilata, inviata,
 colloquio, offerta, rifiutata). Sposta una scheda quando qualcosa avanza, aggiungi una
 candidatura fatta altrove ed esporta in CSV.
+Salvi un annuncio per dopo senza compilare nulla. Dopo l'invio, un promemoria indica quando
+ricontattare.
 
 NON RISCRIVA LE STESSE RISPOSTE
 Conservi con un clic le risposte alle domande aperte: l'estensione le propone quando un altro

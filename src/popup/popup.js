@@ -52,6 +52,38 @@ async function onPage(after) {
   window.close();
 }
 
+/**
+ * "Enregistrer cette offre": the job on this page joins the board, with no form and no CV
+ * needed. The page says what the job is when it can be read; its tab's title does otherwise.
+ */
+async function renderSave() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const button = el('save-job');
+  if (!/^https?:/.test(tab?.url || '')) return;
+  button.disabled = false;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    let job = null;
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+      job = await chrome.tabs.sendMessage(tab.id, { type: 'job' }, { frameId: 0 });
+    } catch {}
+    const res = await send({ type: 'app:save', title: tab.title, ...job, url: tab.url });
+    const said = res.ok ? (res.existed ? 'popup_save_existed' : 'popup_saved') : 'opt_save_failed';
+    el('save-note').textContent = t(said, [res.app?.title || res.app?.host || '']);
+    button.disabled = Boolean(res.ok);
+  });
+}
+
+/** What the badge on the icon counts, and the way to it. */
+async function renderDue() {
+  const { due } = await send({ type: 'app:due' });
+  if (!due) return;
+  el('due').textContent = t('trk_due_count', [String(due)]);
+  el('due').hidden = false;
+  el('due').addEventListener('click', () => openDashboard('#candidatures'));
+}
+
 const openDashboard = (hash = '') => {
   chrome.tabs.create({ url: chrome.runtime.getURL(`dashboard.html${hash}`) });
   window.close();
@@ -213,6 +245,8 @@ async function renderEverywhere() {
   el('dashboard').addEventListener('click', () => openDashboard(state.has_cv ? '' : '#cv'));
 
   await renderCv(state);
+  await renderSave();
+  await renderDue();
   await renderSite(state);
   await renderEverywhere();
   await renderAi(state);

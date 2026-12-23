@@ -28,6 +28,8 @@
   .note { font-size: 12px; color: var(--muted); }
   .note a { display: inline-block; margin-top: 2px; font-weight: 600; }
   .note .linkish { border: 0; padding: 0; margin-top: 2px; color: var(--accent); font-weight: 600; }
+  #due { border: 0; padding: 0; text-align: left; font-size: 12px; font-weight: 600; color: var(--accent); }
+  .note:empty { display: none; }
   #cv select { width: 100%; margin-top: 4px; }
   .site { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; cursor: pointer; }
   .site input { margin: 2px 0 0; accent-color: var(--accent); }
@@ -41,6 +43,8 @@
   <div id="cv" class="muted"></div>
   <div class="group">
     <button type="button" id="fill" class="action primary" data-i18n="popup_fill"></button>
+    <button type="button" id="save-job" class="action" data-i18n="popup_save_job" disabled></button>
+    <div id="save-note" class="note" role="status"></div>
     <label class="site" id="site-row" hidden>
       <input type="checkbox" id="site-auto">
       <span id="site-text"></span>
@@ -58,6 +62,7 @@
     <div id="ai-note" class="note"></div>
   </div>
   <div class="group">
+ <button type="button" id="due" class="linkish" hidden></button>
     <button type="button" id="dashboard" class="action" data-i18n="popup_dashboard"></button>
   </div>
   <script type="module" src="popup.js"></script>

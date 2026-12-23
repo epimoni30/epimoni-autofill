@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The applications the extension filled: a small local tracker.
+// The applications the extension filled and the jobs the user saved: a small local tracker.
 //
 // Kept in `chrome.storage.local` under its own key, beside the CV library rather than inside
 // it: the library's bag is read on every fill, and a list that grows with every application
@@ -21,7 +21,7 @@ const queued = serial();
 export const MAX_APPLICATIONS = 500;
 
 /** Where an application stands, in the order it usually moves. */
-export const STATUSES = ['filled', 'applied', 'interview', 'offer', 'rejected'];
+export const STATUSES = ['saved', 'filled', 'applied', 'interview', 'offer', 'rejected'];
 
 // Query parameters that name the job on boards that put its id there rather than in the path.
 const JOB_PARAMS = ['jk', 'vjk', 'id', 'jobid', 'job_id', 'currentjobid', 'offerid', 'offre', 'gh_jid'];
@@ -46,6 +46,39 @@ export function applicationKey(url) {
   const path = u.pathname.replace(/\/+$/, '') || '/';
   return `${u.host}${path}${kept ? `?${kept}` : ''}`;
 }
+
+// What a board adds below a job's address for its form: "/jobs/42" → "/jobs/42/apply".
+const FORM_STEP =
+  /^\/(?:apply|application|postul\w*|candidat\w*|solicit\w*|inscri\w*|aplicar|aplikuj\w*)(?:[/?-]|$)/i;
+
+/**
+ * The entry a page belongs to: its own, else the job the user saved whose form this page is.
+ * Only an address that says it is the form counts: a saved "/jobs" is not every job under it.
+ */
+const entryFor = (list, key) =>
+  list.find((a) => a.key === key) ||
+  list.find((a) => a.saved && key.startsWith(a.key) && FORM_STEP.test(key.slice(a.key.length))) ||
+  null;
+
+/** Days after sending when a card asks to be followed up, unless the user picks another date. */
+export const FOLLOW_UP_DAYS = 7;
+
+/** A date on the user's own calendar, `YYYY-MM-DD`, `plus` days from now. */
+export function localDay(plus = 0, now = new Date()) {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + plus);
+  const two = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
+/** Whether an application's reminder has come. */
+export const isDue = (a, today = localDay()) => Boolean(a.remind_on && a.remind_on <= today);
+
+/**
+ * The reminder a new status brings: sent asks for a follow-up in a week, an answer from the
+ * employer ends the wait, and anything before sending keeps the date the user chose.
+ */
+const reminderFor = (status, was) =>
+  status === 'applied' ? localDay(FOLLOW_UP_DAYS) : status === 'saved' || status === 'filled' ? was : null;
 
 const clip = (v, n) =>
   String(v ?? '')
@@ -79,16 +112,16 @@ export function recordApplication({ url, title, company, fromAdvert, cv_id, cv_l
     if (!key) return null;
     const list = await load();
     const at = Date.now();
-    const i = list.findIndex((a) => a.key === key);
-    const was = i >= 0 ? list[i] : null;
+    const was = entryFor(list, key);
     const better = (field, value) =>
       value && (!was?.[field] || (fromAdvert && !was.from_advert))
         ? clip(value, 200)
         : was?.[field] || clip(value, 200);
     const next = {
       id: was?.id || `app-${at.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
-      key,
-      url: clip(url, 1000),
+      key: was?.key || key,
+      // A saved job keeps its own address: the advert is what the user wants to read again.
+      url: was?.saved ? was.url : clip(url, 1000),
       host: new URL(url).host,
       title: better('title', title),
       company: better('company', company),
@@ -96,17 +129,58 @@ export function recordApplication({ url, title, company, fromAdvert, cv_id, cv_l
       cv_id: cv_id || was?.cv_id || null,
       cv_label: clip(cv_label, 120) || was?.cv_label || null,
       fields: Math.max(Number(fields) || 0, was?.fields || 0),
-      status: was?.status || 'filled',
+      ...(was?.manual ? { manual: true } : {}),
+      ...(was?.saved ? { saved: true } : {}),
+      status: !was || was.status === 'saved' ? 'filled' : was.status,
+      remind_on: was?.remind_on || null,
       created_at: was?.created_at || at,
       updated_at: at,
       note: was?.note || '',
     };
-    if (i >= 0) list[i] = next;
+    if (was) list[list.indexOf(was)] = next;
     else list.push(next);
     // Oldest activity goes first when the list is full.
     list.sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
     await save(list.slice(0, MAX_APPLICATIONS));
     return next;
+  });
+}
+
+/**
+ * A job the user keeps for later, without filling anything. One already in the list is left as
+ * it is, and the answer says so (`existed`): saving again must not undo "envoyée".
+ */
+export function saveJob({ url, title, company, fromAdvert } = {}) {
+  return queued(async () => {
+    const key = applicationKey(url);
+    if (!key) return null;
+    const list = await load();
+    const was = entryFor(list, key);
+    if (was) return { app: was, existed: true };
+    const at = Date.now();
+    const app = {
+      id: `app-${at.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      key,
+      url: clip(url, 1000),
+      host: new URL(url).host,
+      title: clip(title, 200),
+      company: clip(company, 200),
+      from_advert: Boolean(fromAdvert),
+      // `manual` dates the card "ajoutée le"; `saved` lets the job's form find this entry.
+      manual: true,
+      saved: true,
+      cv_id: null,
+      cv_label: null,
+      fields: 0,
+      status: 'saved',
+      remind_on: null,
+      created_at: at,
+      updated_at: at,
+      note: '',
+    };
+    list.unshift(app);
+    await save(list.slice(0, MAX_APPLICATIONS));
+    return { app, existed: false };
   });
 }
 
@@ -130,6 +204,7 @@ export function addApplication({ url, title, company, status, note } = {}) {
     const list = await load();
     const was = pageKey ? list.find((a) => a.key === pageKey) : null;
     if (was) return was;
+    const stage = STATUSES.includes(status) ? status : 'applied';
     const next = {
       id,
       key: pageKey || `manual:${id}`,
@@ -142,7 +217,8 @@ export function addApplication({ url, title, company, status, note } = {}) {
       cv_id: null,
       cv_label: null,
       fields: 0,
-      status: STATUSES.includes(status) ? status : 'applied',
+      status: stage,
+      remind_on: reminderFor(stage, null),
       created_at: at,
       updated_at: at,
       note: clip(note, 1000),
@@ -153,15 +229,20 @@ export function addApplication({ url, title, company, status, note } = {}) {
   });
 }
 
-/** Update what the user says about an application: its status or a note. */
-export function updateApplication(id, { status, note } = {}) {
+/** Update what the user says about an application: its status, a note, or a reminder's date. */
+export function updateApplication(id, { status, note, remind_on } = {}) {
   return queued(async () => {
     const list = await load();
     const a = list.find((x) => x.id === id);
     if (!a) return null;
     if (status !== undefined) {
       if (!STATUSES.includes(status)) return null;
+      if (a.status !== status) a.remind_on = reminderFor(status, a.remind_on || null);
       a.status = status;
+    }
+    if (remind_on !== undefined) {
+      if (remind_on && !/^\d{4}-\d{2}-\d{2}$/.test(remind_on)) return null;
+      a.remind_on = remind_on || null;
     }
     if (note !== undefined) a.note = clip(note, 1000);
     a.updated_at = Date.now();
@@ -173,7 +254,13 @@ export function updateApplication(id, { status, note } = {}) {
 /** The entry for a page, by the page's address. */
 export async function applicationFor(url) {
   const key = applicationKey(url);
-  return key ? (await load()).find((a) => a.key === key) || null : null;
+  return key ? entryFor(await load(), key) : null;
+}
+
+/** How many reminders have come: the toolbar badge, and the line above the board. */
+export async function countDue() {
+  const today = localDay();
+  return (await load()).filter((a) => isDue(a, today)).length;
 }
 
 export function deleteApplication(id) {
@@ -217,6 +304,7 @@ export function applicationsCsv(list, headers) {
       day(a.updated_at),
       a.cv_label,
       a.note,
+      a.remind_on,
     ]
       .map(q)
       .join(','),

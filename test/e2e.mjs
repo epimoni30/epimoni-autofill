@@ -941,11 +941,13 @@ const board = await tracker.evaluate(() => ({
 }));
 check(
   'the applications are a board, one column per status, the sent one under "Envoyée"',
-  board.cols.join() === 'filled,applied,interview,offer,rejected' && board.inApplied,
+  board.cols.join() === 'saved,filled,applied,interview,offer,rejected' && board.inApplied,
   JSON.stringify(board),
 );
 await tracker
   .locator('.col[data-status="applied"] .app', { has: tracker.locator('a[href*="steps.html"]') })
+  // By its text: the middle of the card can be the status menu, which no browser drags by.
+  .locator('.app-meta.where')
   .dragTo(tracker.locator('.col[data-status="interview"]'));
 await tracker.waitForTimeout(300);
 const dragged = ((await askWorker({ type: 'app:list' })).apps || []).find((a) =>
@@ -2438,6 +2440,86 @@ await pairPage.close();
     JSON.stringify(titles),
   );
   await spa.close();
+}
+
+// "Enregistrer cette offre", pressed in the real popup over a job page: on the board, nothing
+// filled. Then the reminders: set by "envoyée", counted on the icon, cleared on the card.
+{
+  const mine = async () =>
+    sw.evaluate(async () =>
+      ((await chrome.storage.local.get('epimoni_apps')).epimoni_apps || []).filter((a) =>
+        a.url.includes('job=saved'),
+      ),
+    );
+  const badge = () => sw.evaluate(() => chrome.action.getBadgeText({}));
+  const job = await ctx.newPage();
+  await job.goto(`${base}/letter.html?id=9&job=saved`, { waitUntil: 'load' });
+  const menu = await ctx.newPage();
+  await job.bringToFront();
+  await menu.goto(`chrome-extension://${extId}/popup.html`);
+  await menu.waitForFunction(() => !document.getElementById('save-job').disabled, null, { timeout: 4000 });
+  const press = async () => {
+    await menu.evaluate(() => document.getElementById('save-job').click());
+    await menu.waitForFunction(() => document.getElementById('save-note').textContent, null, {
+      timeout: 4000,
+    });
+    return menu.textContent('#save-note');
+  };
+  const said = await press();
+  const [kept, ...more] = await mine();
+  check(
+    'the popup saves the job on the page, titled from its advert',
+    kept?.status === 'saved' && !more.length && /^Chargé/.test(kept.title) && said.includes(kept.title),
+    JSON.stringify([kept, said]),
+  );
+  check(
+    'and fills nothing on it',
+    await job.evaluate(
+      () => !document.getElementById('epimoni-panel') && !document.querySelector('[data-epimoni-filled]'),
+    ),
+  );
+  await menu.reload();
+  await menu.waitForFunction(() => !document.getElementById('save-job').disabled, null, { timeout: 4000 });
+  const twice = await press();
+  check('saving it again says it is there already', (await mine()).length === 1 && twice !== said, twice);
+  await menu.close();
+  await job.close();
+
+  const before = Number(await badge()) || 0;
+  const dash = await ctx.newPage();
+  const errors = [];
+  dash.on('pageerror', (e) => errors.push(String(e)));
+  await dash.goto(`chrome-extension://${extId}/dashboard.html#candidatures`);
+  const card = dash.locator(`.app[data-id="${kept?.id}"]`);
+  await card.locator('select').selectOption('applied');
+  await dash.waitForTimeout(300);
+  const sent = (await mine())[0];
+  check(
+    'marking it sent sets a reminder ahead, shown on the card, with nothing due yet',
+    Boolean(sent.remind_on) &&
+      (await card.locator('input[type="date"]').inputValue()) === sent.remind_on &&
+      (Number(await badge()) || 0) === before,
+    JSON.stringify(sent),
+  );
+  await card.locator('.app-remind button').last().click();
+  await card.locator('input[type="date"]').fill('2026-01-05');
+  await card.locator('input[type="date"]').dispatchEvent('change');
+  await dash.waitForTimeout(300);
+  check(
+    'a reminder whose day has come is counted on the icon and above the board',
+    Number(await badge()) === before + 1 &&
+      (await dash.textContent('#trk-due')).includes(String(before + 1)) &&
+      (await card.locator('.app-remind.due').count()) === 1,
+    await badge(),
+  );
+  await card.locator('.app-remind button').first().click();
+  await dash.waitForTimeout(300);
+  check(
+    '"C\'est fait" clears it',
+    (await mine())[0].remind_on === null && (Number(await badge()) || 0) === before && !errors.length,
+    errors.join(),
+  );
+  await dash.close();
 }
 
 // Open questions: kept on one form because the user pressed the button, offered on the next,

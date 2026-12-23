@@ -990,10 +990,10 @@
     "message": "Moje aplikacje"
   },
   "trk_intro": {
-    "message": "Każdy formularz wypełniony przez rozszerzenie trafia tutaj. Ta lista zostaje na tym komputerze."
+    "message": "Tutaj trafiają zapisane oferty i formularze wypełnione przez rozszerzenie. Kartę można przeciągnąć do kolejnej kolumny, gdy aplikacja idzie dalej. Wysłana aplikacja dostaje przypomnienie po 7 dniach, które można zmienić lub usunąć. Ta lista zostaje na tym komputerze."
   },
   "trk_empty": {
-    "message": "Brak aplikacji. Wypełnij formularz rozszerzeniem, a pojawi się tutaj."
+    "message": "Brak aplikacji. Można zapisać ofertę z menu rozszerzenia, wypełnić formularz albo dodać aplikację ręcznie."
   },
   "trk_export": {
     "message": "Eksportuj (CSV)"
@@ -1566,5 +1566,69 @@
   },
   "field_saved_answer": {
     "message": "Zapisana odpowiedź"
+  },
+  "trk_status_saved": {
+    "message": "Do wysłania"
+  },
+  "popup_save_job": {
+    "message": "Zapisz tę ofertę"
+  },
+  "popup_saved": {
+    "message": "Zapisano w aplikacjach: $T$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_save_existed": {
+    "message": "Już jest w aplikacjach: $T$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_follow_up": {
+    "message": "Przypomnienie o kontakcie: $D$.",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_remind": {
+    "message": "Przypomnienie: $D$",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_remind_due": {
+    "message": "Do sprawdzenia dzisiaj"
+  },
+  "trk_remind_done": {
+    "message": "Gotowe"
+  },
+  "trk_remind_off": {
+    "message": "Usuń"
+  },
+  "trk_remind_add": {
+    "message": "Dodaj przypomnienie"
+  },
+  "trk_due_count": {
+    "message": "Aplikacje do sprawdzenia dzisiaj: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_col_reminder": {
+    "message": "Przypomnienie"
+  },
+  "trk_remind_edit": {
+    "message": "Zmień"
   }
 }

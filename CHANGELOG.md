@@ -9,6 +9,16 @@ carries the same number, and the release workflow refuses a tag that does not ma
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
+### Added
+
+- "Save this job" in the toolbar menu keeps the job on the page in a new "To apply" column,
+  with no form to fill and no CV needed. Filling its form later moves the same card on.
+- Reminders. An application you mark as sent asks to be followed up after 7 days; change the
+  date, remove it, or put one on any card. When the day comes the toolbar icon shows how many
+  are waiting and the board lists them first. No notification, and no new permission.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added
@@ -357,7 +367,8 @@ First public version.
 - Community files: contributing guide, code of conduct, issue and pull request templates.
 - Dependabot, CodeQL, and a release workflow that builds the zip from a version tag.
 
-[Unreleased]: https://github.com/epimoni30/epimoni-autofill/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/epimoni30/epimoni-autofill/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/epimoni30/epimoni-autofill/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.1...v0.4.2
