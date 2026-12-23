@@ -10,10 +10,10 @@
 // page makes no network call, and the CV a visitor types stays in their browser.
 
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bundleContent } from './bundle.mjs';
+import { serveFiles } from './serve-files.mjs';
 import { RUNNER_BODY } from '../test/scoring.js';
 import { fixtureList } from '../test/fixture-list.mjs';
 
@@ -84,34 +84,8 @@ export async function buildPlayground() {
   return list;
 }
 
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-};
-
 /** A static server for site/, for local use and for `test/playground.mjs`. */
-export function serveSite(port = 0) {
-  const server = createServer(async (req, res) => {
-    let path = decodeURIComponent(req.url.split('?')[0]);
-    if (path.endsWith('/')) path += 'index.html';
-    if (path.includes('..')) {
-      res.writeHead(400);
-      res.end();
-      return;
-    }
-    try {
-      const body = await readFile(join(SITE, path));
-      res.writeHead(200, { 'content-type': MIME[extname(path)] || 'application/octet-stream' });
-      res.end(body);
-    } catch {
-      res.writeHead(404);
-      res.end('not found');
-    }
-  });
-  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
-}
+export const serveSite = (port = 0) => serveFiles(SITE, { port });
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const list = await buildPlayground();

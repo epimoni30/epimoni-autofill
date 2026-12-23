@@ -67,20 +67,27 @@ function dropRepeatedLines(text) {
     .join('\n');
 }
 
+const ENTITIES = { nbsp: ' ', amp: '&', lt: '<', gt: '>' };
+
+/**
+ * One entity, decoded once. Replacing them one kind after another read "&amp;lt;" as "&lt;" and
+ * then as "<", so an advert that writes about markup lost it.
+ */
+function entity(_, code, name) {
+  if (name) return ENTITIES[name.toLowerCase()] ?? ' ';
+  const n = Number(code);
+  return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : ' ';
+}
+
 /** A JobPosting `description` is HTML in every board that publishes one. */
-function htmlToText(html) {
+export function htmlToText(html) {
   return tidy(
     String(html || '')
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<\/(p|div|li|h[1-6]|tr)>/gi, '\n')
       .replace(/<li[^>]*>/gi, '• ')
       .replace(/<[^>]+>/g, ' ')
-      .replace(/&nbsp;/gi, ' ')
-      .replace(/&amp;/gi, '&')
-      .replace(/&lt;/gi, '<')
-      .replace(/&gt;/gi, '>')
-      .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
-      .replace(/&[a-z]+;/gi, ' '),
+      .replace(/&(?:#(\d+)|([a-z]+));/gi, entity),
   );
 }
 

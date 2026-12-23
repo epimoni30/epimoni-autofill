@@ -20,7 +20,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
-import { chooseSource } from '../src/content/posting.js';
+import { chooseSource, htmlToText } from '../src/content/posting.js';
 import { loadChromium } from '../tools/chromium.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -151,4 +151,14 @@ test('the two details that were bugs first', {
   } finally {
     await browser.close();
   }
+});
+
+test('an advert body is decoded once, not twice', () => {
+  assert.equal(
+    htmlToText('<p>R&amp;D &lt;5 ans&gt;&nbsp;: d&#233;butant</p>'),
+    'R&D <5 ans> : d\u00e9butant',
+  );
+  assert.equal(htmlToText('balises &amp;lt;b&amp;gt;'), 'balises &lt;b&gt;');
+  assert.equal(htmlToText('&#128640; go'), '\u{1F680} go');
+  assert.equal(htmlToText('a&#99999999999;b'), 'a b');
 });
