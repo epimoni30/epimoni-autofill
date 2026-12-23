@@ -1516,5 +1516,56 @@
   "offer_fill_failed": {
     "message": "Impossible de remplir depuis ce bouton sur cette page. Cliquez sur l'icône Epimoni de la barre d'outils.",
     "description": "Shown on the in-page button when its click could not inject the filler into the page (no host access); the toolbar icon still works there."
+  },
+  "panel_answers_heading": {
+    "message": "Questions ouvertes"
+  },
+  "panel_answers_close": {
+    "message": "Écrite pour une question proche : « $Q$ ». Relisez avant de l'insérer.",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_too_long": {
+    "message": "Plus longue que les $N$ caractères acceptés ici.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_keep": {
+    "message": "Mémoriser mes réponses"
+  },
+  "panel_answers_hint": {
+    "message": "Vos réponses restent dans ce navigateur et vous seront proposées sur les prochains formulaires."
+  },
+  "panel_answers_none": {
+    "message": "Répondez d'abord à une question, puis cliquez."
+  },
+  "panel_answers_kept": {
+    "message": "Réponses mémorisées : $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_failed": {
+    "message": "Enregistrement impossible. Réessayez."
+  },
+  "ans_title": {
+    "message": "Mes réponses"
+  },
+  "ans_intro": {
+    "message": "Vos réponses aux questions ouvertes, gardées sur cet ordinateur et jamais envoyées à Epimoni. L'extension les propose quand un formulaire pose la même question ou une question proche ; elle ne les insère jamais toute seule."
+  },
+  "ans_empty": {
+    "message": "Aucune réponse pour l'instant. Sur un formulaire, répondez à une question ouverte puis cliquez sur « Mémoriser mes réponses » dans le panneau Epimoni."
+  },
+  "field_saved_answer": {
+    "message": "Réponse mémorisée"
   }
 }

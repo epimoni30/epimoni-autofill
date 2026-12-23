@@ -59,6 +59,7 @@ src/shared/sites.js     the sites where the user turned automatic filling on
 src/shared/applications.js  the application tracker: one entry per job page filled, local only
 src/shared/serial.js    a queue: storage has no transactions, so every read-modify-write takes a turn
 src/shared/wait.js      the wait before the next free analysis, worded once for every surface
+src/shared/answers.js   answers to open questions: kept on a click, offered, never filled
 src/background/index.js the core worker: the library, the fill profile, every surface's messages
 src/dashboard/          the extension's one page, behind a menu: the CV (cv.js, the only surface
                         that can create one) and the applications (applications.js)

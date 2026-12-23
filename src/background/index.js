@@ -36,6 +36,14 @@ import {
   updateApplication,
 } from '../shared/applications.js';
 import {
+  clearAnswers,
+  deleteAnswer,
+  findAnswers,
+  listAnswers,
+  saveAnswers,
+  updateAnswer,
+} from '../shared/answers.js';
+import {
   clearFiles,
   deleteFile,
   fileMeta,
@@ -95,6 +103,10 @@ const CONTENT_SCRIPT_TYPES = new Set([
   'cv:choices',
   'app:record',
   'app:applied',
+  // The answers saved for the questions this page asks, and keeping new ones. A page gets the
+  // match for a question it shows, never the list.
+  'answers:find',
+  'answers:save',
   'open-tracker',
   'report',
   'tier',
@@ -460,6 +472,22 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         await clearApplications();
         respond({ ok: true });
         break;
+      // ── Saved answers ───────────────────────────────────────────────────────────────
+      case 'answers:find':
+        respond({ answers: await findAnswers(msg.questions) });
+        break;
+      case 'answers:save':
+        respond({ ok: true, count: await saveAnswers(msg.items) });
+        break;
+      case 'answers:list':
+        respond({ answers: await listAnswers() });
+        break;
+      case 'answers:update':
+        respond({ ok: await updateAnswer(msg.id, msg.answer) });
+        break;
+      case 'answers:delete':
+        respond({ ok: await deleteAnswer(msg.id) });
+        break;
       case 'open-tracker':
         chrome.tabs.create({ url: chrome.runtime.getURL('dashboard.html#candidatures') });
         respond({ ok: true });
@@ -597,6 +625,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       case 'forget':
         await clear();
         await clearApplications();
+        await clearAnswers();
         await clearSites();
         await syncSiteScripts().catch(() => {});
         await chrome.permissions.remove({ origins: ['https://*/*'] }).catch(() => {});

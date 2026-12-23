@@ -9,6 +9,16 @@ carries the same number, and the release workflow refuses a tag that does not ma
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+### Added
+
+- Your answers to open questions ("Racontez-nous un projet dont vous êtes fier") can be kept
+  and used again. Press "Remember my answers" in the panel, and the next form that asks the same
+  question, or one worded much like it, offers what you wrote. It is never inserted on its own,
+  and an answer written for another wording says which. Free, with no account; the answers stay
+  in your browser, and the new "My answers" page lets you correct or delete them.
+
 ## [0.4.3] - 2026-12-23
 
 ### Fixed
@@ -347,7 +357,8 @@ First public version.
 - Community files: contributing guide, code of conduct, issue and pull request templates.
 - Dependabot, CodeQL, and a release workflow that builds the zip from a version tag.
 
-[Unreleased]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/epimoni30/epimoni-autofill/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/epimoni30/epimoni-autofill/compare/v0.4.0...v0.4.1

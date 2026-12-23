@@ -101,6 +101,10 @@
   .app-foot button.link { font-size: 12px; padding: 2px 0; }
   .add-form { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 0 0 12px; }
   .add-form .row { grid-template-columns: 2fr 1.4fr 2fr 1fr; align-items: end; }
+  .answers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .answer { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .answer label { font-weight: 600; overflow-wrap: anywhere; }
+  .answer textarea { min-height: 96px; margin-top: 6px; }
   .empty { background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 24px; text-align: center; }
   @media (max-width: 760px) {
     .board { grid-template-columns: 1fr; overflow-x: visible; }
@@ -120,6 +124,7 @@
   </div>
   <a href="#cv" data-nav="cv"><span data-i18n="dash_menu_cv"></span></a>
   <a href="#candidatures" data-nav="candidatures"><span data-i18n="dash_menu_applications"></span><span id="nav-count" class="count"></span></a>
+  <a href="#reponses" data-nav="reponses"><span data-i18n="ans_title"></span></a>
   <a href="#sites" data-nav="sites"><span data-i18n="dash_menu_sites"></span></a>
 </nav>
 <main>
@@ -273,6 +278,12 @@
   <div class="trk-bar">
     <button type="button" id="trk-clear" class="link danger" data-i18n="trk_clear" hidden></button>
   </div>
+</div>
+<div data-view="reponses" hidden>
+  <h1 data-i18n="ans_title"></h1>
+  <p class="muted" style="margin-top:0" data-i18n="ans_intro"></p>
+  <ul id="answers-list" class="answers"></ul>
+  <div id="answers-empty" class="empty muted" data-i18n="ans_empty" hidden></div>
 </div>
 <div data-view="sites" hidden>
   <h1 data-i18n="sites_title"></h1>

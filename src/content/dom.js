@@ -473,6 +473,30 @@ export function labelBundle(el, extra = {}) {
   };
 }
 
+/**
+ * An open question as the page words it, for the person to read: the first text that labels
+ * this control, whole. Null when only its surroundings say something: a guess would file an
+ * answer under the wrong question.
+ */
+export function questionText(el) {
+  const near = nearbyText(el);
+  const said = [
+    forLabelText(el),
+    labelledByText(el),
+    el.getAttribute('aria-label'),
+    fieldLabelText(el),
+    near.precise ? near.text : '',
+    el.getAttribute('placeholder'),
+  ]
+    .map((x) =>
+      String(x || '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .find((x) => normalize(x).length > 2);
+  return said && said.length <= 500 ? said : null;
+}
+
 /** A closed list's answers as `{text, value}`: a filler's options, or a `<select>`'s own. */
 function optionList(el, bundle) {
   if (bundle.options) return bundle.options.map((t) => ({ text: t, value: t }));

@@ -56,6 +56,8 @@
     stale: false,
     consent: false,
     highlighted: false,
+    // The form's open questions, `{el, question}`: the saved answers' section.
+    questions: [],
     // The panel's live parts, kept here because in a shipped build its shadow root is closed.
     ui: null,
     report,
@@ -117,6 +119,24 @@
     );
     return row ? { el: row.el, max: letterLimit(row.el, row.bundle) } : null;
   }
+
+  /**
+   * The open questions among a run's controls: every box for prose that the engine has no answer
+   * for. Wider than `ai-candidate`, because a textarea beside "Prénom" reads as a refused name,
+   * and nothing is written on the strength of this: the user keeps and inserts, by hand. A box
+   * inside a CV block (a job's description) is that entry's, not a question.
+   */
+  const findQuestions = (run) =>
+    run.rows
+      .filter(
+        ({ el, decision, bundle }) =>
+          decision.action === 'ai-candidate' ||
+          (el.tagName === 'TEXTAREA' && decision.action === 'skip' && !bundle.block),
+      )
+      .map((r) => ({ el: r.el, question: questionText(r.el) }))
+      // A question, not a caption: Lever serves "CPF" (a national ID number) as a textarea, and
+      // that is neither an answer to reuse nor one to keep.
+      .filter(({ question: q }) => q && (/\?\W*$/.test(q) || normalize(q).split(' ').length > 2));
 
   /**
    * Record this page in the tracker. The worker keys it on the tab's address, so all a page
@@ -266,6 +286,7 @@
     if (DEV && run.errors.length) console.warn('[epimoni] fillers:', run.errors);
     remember(run);
     page.letter = findLetter(run);
+    page.questions = findQuestions(run);
     outline(run.filled);
     page.lastRun = run.filled;
     lastSuggestions = run.suggestions;
@@ -352,6 +373,12 @@
         const run = await engine(ctx, handled);
         run.entries = ctx.entries;
         remember(run);
+        const known = new Set(page.questions.map((q) => q.el));
+        const asked = findQuestions(run).filter((q) => !known.has(q.el));
+        if (asked.length) {
+          page.questions = [...page.questions.filter((q) => q.el.isConnected), ...asked];
+          if (page.ui?.host.isConnected) page.ui.answers?.();
+        }
         const letterAppeared = !page.letter && findLetter(run);
         if (letterAppeared) page.letter = letterAppeared;
         if (letterAppeared && page.ui?.host.isConnected) page.ui.letter?.();
@@ -665,6 +692,16 @@
         if (!page.ui.letterBox) page.ui.letterBox = letterSection(page, panel, page.ui.offer);
       };
       page.ui.letter();
+      // Built again when a wizard's next step asks something new. Only the last build stays:
+      // each waits for the worker, and two can be out at once.
+      const { ui } = page;
+      ui.answers = async () => {
+        if (!page.questions.length) return;
+        const box = await answersSection(page, panel, ui.offer);
+        ui.answersBox?.remove();
+        ui.answersBox = box;
+      };
+      ui.answers();
       if (!page.ui.tailorBox) page.ui.tailorBox = tailorSection(page, panel, page.ui.offer);
     }
 

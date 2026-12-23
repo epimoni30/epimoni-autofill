@@ -1515,5 +1515,56 @@
   },
   "offer_fill_failed": {
     "message": "Questo pulsante non può compilare la pagina. Clicca invece sull'icona di Epimoni nella barra degli strumenti."
+  },
+  "panel_answers_heading": {
+    "message": "Domande aperte"
+  },
+  "panel_answers_close": {
+    "message": "Scritta per una domanda simile: «$Q$». La rilegga prima di inserirla.",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_too_long": {
+    "message": "Supera i $N$ caratteri accettati qui.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_keep": {
+    "message": "Ricorda le mie risposte"
+  },
+  "panel_answers_hint": {
+    "message": "Le risposte restano in questo browser e verranno proposte nei prossimi moduli."
+  },
+  "panel_answers_none": {
+    "message": "Risponda prima a una domanda, poi faccia clic."
+  },
+  "panel_answers_kept": {
+    "message": "Risposte salvate: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_failed": {
+    "message": "Salvataggio non riuscito. Riprovi."
+  },
+  "ans_title": {
+    "message": "Le mie risposte"
+  },
+  "ans_intro": {
+    "message": "Le risposte alle domande aperte, conservate su questo computer e mai inviate a Epimoni. L'estensione le propone quando un modulo pone la stessa domanda o una simile; non le inserisce mai da sola."
+  },
+  "ans_empty": {
+    "message": "Ancora nessuna risposta. In un modulo, risponda a una domanda aperta e faccia clic su «Ricorda le mie risposte» nel pannello Epimoni."
+  },
+  "field_saved_answer": {
+    "message": "Risposta salvata"
   }
 }

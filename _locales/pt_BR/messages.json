@@ -1515,5 +1515,56 @@
   },
   "offer_fill_failed": {
     "message": "Este botão não consegue preencher esta página. Clique no ícone do Epimoni na barra de ferramentas."
+  },
+  "panel_answers_heading": {
+    "message": "Perguntas abertas"
+  },
+  "panel_answers_close": {
+    "message": "Escrita para uma pergunta parecida: “$Q$”. Releia antes de inserir.",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_too_long": {
+    "message": "Passa dos $N$ caracteres aceitos aqui.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_keep": {
+    "message": "Lembrar minhas respostas"
+  },
+  "panel_answers_hint": {
+    "message": "Suas respostas ficam neste navegador e serão oferecidas nos próximos formulários."
+  },
+  "panel_answers_none": {
+    "message": "Responda primeiro a uma pergunta e depois clique."
+  },
+  "panel_answers_kept": {
+    "message": "Respostas salvas: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_failed": {
+    "message": "Não foi possível salvar. Tente novamente."
+  },
+  "ans_title": {
+    "message": "Minhas respostas"
+  },
+  "ans_intro": {
+    "message": "Suas respostas a perguntas abertas, guardadas neste computador e nunca enviadas à Epimoni. A extensão as oferece quando um formulário faz a mesma pergunta ou uma parecida; ela nunca as insere sozinha."
+  },
+  "ans_empty": {
+    "message": "Nenhuma resposta por enquanto. Em um formulário, responda a uma pergunta aberta e clique em “Lembrar minhas respostas” no painel da Epimoni."
+  },
+  "field_saved_answer": {
+    "message": "Resposta salva"
   }
 }
