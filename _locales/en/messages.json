@@ -1515,5 +1515,56 @@
   },
   "offer_fill_failed": {
     "message": "This button can't fill this page. Click the Epimoni icon in the toolbar instead."
+  },
+  "panel_answers_heading": {
+    "message": "Open questions"
+  },
+  "panel_answers_close": {
+    "message": "Written for a similar question: “$Q$”. Read it again before inserting.",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_too_long": {
+    "message": "Longer than the $N$ characters accepted here.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_keep": {
+    "message": "Remember my answers"
+  },
+  "panel_answers_hint": {
+    "message": "Your answers stay in this browser and will be offered on your next forms."
+  },
+  "panel_answers_none": {
+    "message": "Answer a question first, then click."
+  },
+  "panel_answers_kept": {
+    "message": "Answers saved: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_failed": {
+    "message": "Could not save. Try again."
+  },
+  "ans_title": {
+    "message": "My answers"
+  },
+  "ans_intro": {
+    "message": "Your answers to open questions, kept on this computer and never sent to Epimoni. The extension offers them when a form asks the same question or a similar one; it never inserts them by itself."
+  },
+  "ans_empty": {
+    "message": "No answers yet. On a form, answer an open question, then click “Remember my answers” in the Epimoni panel."
+  },
+  "field_saved_answer": {
+    "message": "Saved answer"
   }
 }

@@ -145,6 +145,7 @@ export function bundleContent(root, { dev = false } = {}) {
     'src/content/framegate.js',
     'src/content/panel/ui.js',
     'src/content/panel/letter.js',
+    'src/content/panel/answers.js',
     'src/content/panel/tailor.js',
     'src/content/panel/offer.js',
   ];

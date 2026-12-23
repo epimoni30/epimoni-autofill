@@ -2440,6 +2440,74 @@ await pairPage.close();
   await spa.close();
 }
 
+// Open questions: kept on one form because the user pressed the button, offered on the next,
+// written only on a second press.
+{
+  const label = (key) => sw.evaluate((k) => chrome.i18n.getMessage(k), key);
+  const [keep, insert, undo] = await Promise.all(
+    ['panel_answers_keep', 'panel_letter_insert', 'panel_undo'].map(label),
+  );
+  const press = async (p, name) => {
+    await armed(p, '#epimoni-panel');
+    await p.locator('#epimoni-panel').getByRole('button', { name }).first().click();
+  };
+  const saved = () =>
+    sw.evaluate(async () => (await chrome.storage.local.get('epimoni_answers')).epimoni_answers || []);
+  const answer = 'J\u2019ai refondu le site de mon association.';
+
+  const one = await fillPage('questions.html?form=1');
+  await one.fill('#q1', answer);
+  await one.fill('#cpf', '123.456.789-09'); // an ID number in a textarea: never kept
+  await one.waitForTimeout(300);
+  check('typing an answer keeps nothing by itself', (await saved()).length === 0);
+  await press(one, keep);
+  await one.waitForTimeout(300);
+  const kept = await saved();
+  check(
+    'the button keeps the answered question, under the words of its label',
+    kept.length === 1 && kept[0].answer === answer && kept[0].question.startsWith('Racontez-nous un projet'),
+    JSON.stringify(kept),
+  );
+  await one.close();
+
+  const two = await fillPage('questions.html?form=2');
+  const offered = two.locator('#epimoni-panel').getByText(answer);
+  await offered.waitFor({ timeout: 4000 }).catch(() => {});
+  check(
+    'the next form is offered the answer, and its box stays empty',
+    (await offered.count()) === 1 && (await two.inputValue('#q1')) === '',
+  );
+  await press(two, insert);
+  await two.waitForTimeout(300);
+  check(
+    '"Insérer" writes it, in that box only, and nothing is sent',
+    (await two.inputValue('#q1')) === answer &&
+      (await two.inputValue('#q2')) === '' &&
+      !(await two.evaluate(() => window.__submitted)),
+  );
+  await press(two, undo);
+  await two.waitForTimeout(200);
+  check('"Tout annuler" takes it back out', (await two.inputValue('#q1')) === '');
+  await two.close();
+
+  const dash = await ctx.newPage();
+  const errors = [];
+  dash.on('pageerror', (e) => errors.push(String(e)));
+  await dash.goto(`chrome-extension://${extId}/dashboard.html#reponses`);
+  const area = dash.locator('#answers-list textarea');
+  await area.waitFor({ timeout: 4000 }).catch(() => {});
+  await area.fill('Corrigée');
+  await area.blur();
+  await dash.waitForTimeout(300);
+  check('the dashboard lists it, and a correction is kept', (await saved())[0]?.answer === 'Corrigée');
+  const del = dash.locator('#answers-list button');
+  await del.click();
+  await del.click();
+  await dash.waitForTimeout(300);
+  check('and deletes it on a second press', (await saved()).length === 0 && !errors.length, errors.join());
+  await dash.close();
+}
+
 // The consent page, in a Chrome build: nothing is declared optional there, so it asks
 // nothing and says so. What it asks on Firefox is test/consent.test.mjs's.
 {

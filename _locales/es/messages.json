@@ -1515,5 +1515,56 @@
   },
   "offer_fill_failed": {
     "message": "Este botón no puede rellenar esta página. Haga clic en el icono de Epimoni en la barra de herramientas."
+  },
+  "panel_answers_heading": {
+    "message": "Preguntas abiertas"
+  },
+  "panel_answers_close": {
+    "message": "Escrita para una pregunta parecida: «$Q$». Reléala antes de insertarla.",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_too_long": {
+    "message": "Supera los $N$ caracteres que se aceptan aquí.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_keep": {
+    "message": "Recordar mis respuestas"
+  },
+  "panel_answers_hint": {
+    "message": "Sus respuestas se quedan en este navegador y se le propondrán en los próximos formularios."
+  },
+  "panel_answers_none": {
+    "message": "Responda primero a una pregunta y luego haga clic."
+  },
+  "panel_answers_kept": {
+    "message": "Respuestas guardadas: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_failed": {
+    "message": "No se ha podido guardar. Inténtelo de nuevo."
+  },
+  "ans_title": {
+    "message": "Mis respuestas"
+  },
+  "ans_intro": {
+    "message": "Sus respuestas a preguntas abiertas, guardadas en este ordenador y nunca enviadas a Epimoni. La extensión las propone cuando un formulario hace la misma pregunta u otra parecida; nunca las inserta por su cuenta."
+  },
+  "ans_empty": {
+    "message": "Todavía no hay respuestas. En un formulario, responda a una pregunta abierta y haga clic en «Recordar mis respuestas» en el panel de Epimoni."
+  },
+  "field_saved_answer": {
+    "message": "Respuesta guardada"
   }
 }

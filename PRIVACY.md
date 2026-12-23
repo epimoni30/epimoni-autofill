@@ -1,6 +1,6 @@
 # Epimoni Autofill privacy policy
 
-*Last updated: 27 October 2026. [Version française plus bas.](#fr)*
+*Last updated: 23 December 2026. [Version française plus bas.](#fr)*
 
 Epimoni Autofill is a browser extension that fills job application forms from a CV you keep in
 the extension. This page says what it stores, what it sends, and to whom. It describes the
@@ -31,6 +31,9 @@ devices:
   address, the job title and company when the page shows them or you type them, the dates, the
   status and any note you add), which you can export or delete from the extension's "My
   applications" page;
+- the answers to open questions you chose to keep with "Remember my answers", with the wording
+  of each question, which you can edit or delete from the "My answers" page. They are read from
+  the form only when you press that button, and are never sent to Epimoni;
 - the sites where you turned on automatic filling;
 - if you connected an Epimoni account: your name, account id and the sign-in token that lets
   the extension act for that account. The site can only offer to connect; the extension asks
@@ -124,7 +127,7 @@ the extension's changelog.
 
 # Politique de confidentialité d'Epimoni Autofill
 
-*Mise à jour : 27 octobre 2026.*
+*Mise à jour : 23 décembre 2026.*
 
 Epimoni Autofill est une extension de navigateur qui remplit les formulaires de candidature à
 partir d'un CV conservé dans l'extension. Cette page dit ce qu'elle enregistre, ce qu'elle envoie
@@ -156,6 +159,10 @@ appareils :
   (l'adresse de la page, l'intitulé du poste et l'entreprise quand la page les affiche ou que
   vous les saisissez, les dates, le statut et vos notes), que vous pouvez exporter ou supprimer
   depuis la page « Mes candidatures » de l'extension ;
+- les réponses aux questions ouvertes que vous avez choisi de garder avec « Mémoriser mes
+  réponses », avec l'intitulé de chaque question ; vous pouvez les corriger ou les supprimer sur la
+  page « Mes réponses ». Elles ne sont lues dans le formulaire que lorsque vous cliquez sur ce
+  bouton, et ne sont jamais envoyées à Epimoni ;
 - les sites sur lesquels vous avez activé le remplissage automatique ;
 - si vous avez connecté un compte Epimoni : votre nom, l'identifiant du compte et le jeton de
   connexion qui permet à l'extension d'agir pour ce compte. Le site peut seulement proposer la

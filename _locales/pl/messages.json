@@ -1515,5 +1515,56 @@
   },
   "offer_fill_failed": {
     "message": "Ten przycisk nie może wypełnić tej strony. Kliknij ikonę Epimoni na pasku narzędzi."
+  },
+  "panel_answers_heading": {
+    "message": "Pytania otwarte"
+  },
+  "panel_answers_close": {
+    "message": "Napisana do podobnego pytania: „$Q$”. Proszę ją przeczytać przed wstawieniem.",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_too_long": {
+    "message": "Dłuższa niż dozwolone tutaj znaki: $N$.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_keep": {
+    "message": "Zapamiętaj moje odpowiedzi"
+  },
+  "panel_answers_hint": {
+    "message": "Odpowiedzi zostają w tej przeglądarce i będą proponowane w kolejnych formularzach."
+  },
+  "panel_answers_none": {
+    "message": "Najpierw proszę odpowiedzieć na pytanie, a potem kliknąć."
+  },
+  "panel_answers_kept": {
+    "message": "Zapisane odpowiedzi: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_answers_failed": {
+    "message": "Nie udało się zapisać. Proszę spróbować ponownie."
+  },
+  "ans_title": {
+    "message": "Moje odpowiedzi"
+  },
+  "ans_intro": {
+    "message": "Odpowiedzi na pytania otwarte, przechowywane na tym komputerze i nigdy niewysyłane do Epimoni. Rozszerzenie proponuje je, gdy formularz zadaje to samo lub podobne pytanie; nigdy nie wstawia ich samo."
+  },
+  "ans_empty": {
+    "message": "Nie ma jeszcze odpowiedzi. W formularzu proszę odpowiedzieć na pytanie otwarte i kliknąć „Zapamiętaj moje odpowiedzi” w panelu Epimoni."
+  },
+  "field_saved_answer": {
+    "message": "Zapisana odpowiedź"
   }
 }

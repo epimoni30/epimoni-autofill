@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr">
+<!-- Open questions no language pack names. Driven by the end-to-end suite: an answer the user
+     keeps on one form is offered on the next, and never filled on its own. -->
+<meta charset="utf-8"><title>Candidature</title>
+<body>
+<h1>Votre candidature</h1>
+<form id="apply" onsubmit="window.__submitted = true; return false">
+  <label for="p">Prénom</label><input id="p" name="prenom">
+  <label for="q1">Racontez-nous un projet dont vous êtes fier *</label>
+  <textarea id="q1" name="question_1"></textarea>
+  <label for="q2">Quel défi technique avez-vous relevé récemment ?</label>
+  <textarea id="q2" name="question_2" maxlength="500"></textarea>
+  <label for="cpf">CPF</label><textarea id="cpf" name="question_3"></textarea>
+  <button type="submit">Postuler</button>
+</form>
+</body></html>
