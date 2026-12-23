@@ -169,3 +169,49 @@ test('pages filled at the same moment are all recorded', async () => {
   );
   assert.equal((await apps.listApplications()).length, 3);
 });
+
+test('a saved job waits under its own status, and its form moves the same entry on', async () => {
+  const url = 'https://jobs.example.org/offres/42';
+  const { app, existed } = await apps.saveJob({ url, title: 'Data analyst', fromAdvert: true });
+  assert.deepEqual([app.status, app.remind_on, existed], ['saved', null, false]);
+  const filled = await apps.recordApplication({ url: `${url}/postuler`, title: 'Étape 1', fields: 4 });
+  assert.equal(filled.id, app.id);
+  assert.deepEqual([filled.status, filled.title, filled.url], ['filled', 'Data analyst', url]);
+  assert.equal((await apps.applicationFor(`${url}/postuler`)).id, app.id);
+  await apps.updateApplication(app.id, { status: 'applied' });
+  const again = await apps.saveJob({ url, title: 'X' });
+  assert.deepEqual([again.existed, again.app.status], [true, 'applied']);
+  assert.equal((await apps.listApplications()).length, 1);
+});
+
+test('a saved list of jobs does not swallow the jobs under it', async () => {
+  await apps.saveJob({ url: 'https://jobs.example.org/offres', title: 'Nos offres' });
+  await apps.recordApplication({ url: 'https://jobs.example.org/offres/42', title: 'A', fields: 1 });
+  await apps.recordApplication({ url: 'https://jobs.example.org/offres-stage/apply', title: 'B', fields: 1 });
+  assert.equal((await apps.listApplications()).length, 3);
+});
+
+test('sending sets a reminder a week ahead, an answer clears it, and the user has the last word', async () => {
+  const a = await apps.recordApplication({ url: 'https://jobs.example.org/1', title: 'A', fields: 1 });
+  assert.equal(a.remind_on, null);
+  const sent = await apps.updateApplication(a.id, { status: 'applied' });
+  assert.equal(sent.remind_on, apps.localDay(7));
+  assert.equal((await apps.updateApplication(a.id, { remind_on: '' })).remind_on, null);
+  assert.equal((await apps.updateApplication(a.id, { status: 'applied', note: 'x' })).remind_on, null);
+  assert.equal(await apps.updateApplication(a.id, { remind_on: 'demain' }), null);
+  await apps.updateApplication(a.id, { remind_on: apps.localDay() });
+  assert.equal(await apps.countDue(), 1);
+  // Filling the page again keeps the date.
+  await apps.recordApplication({ url: 'https://jobs.example.org/1', title: 'A', fields: 2 });
+  assert.equal(await apps.countDue(), 1);
+  assert.equal((await apps.updateApplication(a.id, { status: 'interview' })).remind_on, null);
+  assert.equal(await apps.countDue(), 0);
+});
+
+test('a reminder is a day on the calendar, across months and clock changes', () => {
+  assert.equal(apps.localDay(7, new Date(2026, 11, 28, 23, 59)), '2027-01-04');
+  assert.equal(apps.localDay(7, new Date(2026, 9, 20, 0, 1)), '2026-10-27');
+  assert.equal(apps.isDue({ remind_on: '2026-12-23' }, '2026-12-23'), true);
+  assert.equal(apps.isDue({ remind_on: '2026-12-24' }, '2026-12-23'), false);
+  assert.equal(apps.isDue({}, '2026-12-23'), false);
+});

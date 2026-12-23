@@ -144,6 +144,8 @@ test('a content script can read the profile and nothing that edits or erases the
     'app:update',
     'app:delete',
     'app:clear',
+    'app:save',
+    'app:due',
     'answers:list',
     'answers:update',
     'answers:delete',

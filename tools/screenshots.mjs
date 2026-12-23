@@ -188,6 +188,7 @@ await sw.evaluate(async (lang) => {
   const rows =
     {
       fr: [
+        ['saved', 'Responsable e-commerce', 'Sézane', 'www.welcometothejungle.com'],
         ['filled', 'Cheffe de projet digital', 'Decathlon', 'candidat.francetravail.fr'],
         ['applied', 'Responsable marketing produit', 'Leroy Merlin', 'www.hellowork.com'],
         ['applied', 'Product owner', 'Doctolib', 'www.welcometothejungle.com'],
@@ -197,6 +198,7 @@ await sw.evaluate(async (lang) => {
         ['rejected', 'Consultante SI', 'Capgemini', 'fr.indeed.com'],
       ],
       en: [
+        ['saved', 'E-commerce manager', 'Sézane', 'www.welcometothejungle.com'],
         ['filled', 'Digital project manager', 'Decathlon', 'candidat.francetravail.fr'],
         ['applied', 'Product marketing lead', 'Leroy Merlin', 'www.hellowork.com'],
         ['applied', 'Product owner', 'Doctolib', 'www.welcometothejungle.com'],
@@ -214,15 +216,17 @@ await sw.evaluate(async (lang) => {
     title,
     company,
     from_advert: Boolean(host),
-    manual: !host,
+    manual: !host || status === 'saved',
+    // The first one sent is due today, the others in the days that follow.
+    remind_on: status === 'applied' ? new Date(now + (i - 2) * 2 * day).toISOString().slice(0, 10) : null,
     cv_id: 'cv-demo',
-    cv_label: host ? 'CV principal' : null,
+    cv_label: host && status !== 'saved' ? 'CV principal' : null,
     fields: host ? 8 : 0,
     status,
     created_at: now - (i + 1) * day,
     updated_at: now - i * 3600000,
     note:
-      i === 4 ? (lang === 'fr' ? 'Entretien jeudi 10 h avec la DRH' : 'Interview Thursday 10am with HR') : '',
+      i === 5 ? (lang === 'fr' ? 'Entretien jeudi 10 h avec la DRH' : 'Interview Thursday 10am with HR') : '',
   }));
   await chrome.storage.local.set({ epimoni_apps: apps });
 }, LANG);

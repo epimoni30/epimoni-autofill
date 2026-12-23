@@ -990,10 +990,10 @@
     "message": "My applications"
   },
   "trk_intro": {
-    "message": "Every form the extension fills lands here. Drag a card to the next column as your application moves on. This list stays on this computer."
+    "message": "The jobs you save and the forms the extension fills land here. Drag a card to the next column as your application moves on. An application you sent gets a reminder after 7 days, which you can change or remove. This list stays on this computer."
   },
   "trk_empty": {
-    "message": "No applications yet. Fill a form with the extension, or add one by hand."
+    "message": "No applications yet. Save a job from the extension's menu, fill a form, or add one by hand."
   },
   "trk_export": {
     "message": "Export (CSV)"
@@ -1566,5 +1566,69 @@
   },
   "field_saved_answer": {
     "message": "Saved answer"
+  },
+  "trk_status_saved": {
+    "message": "To apply"
+  },
+  "popup_save_job": {
+    "message": "Save this job"
+  },
+  "popup_saved": {
+    "message": "Saved to your applications: $T$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_save_existed": {
+    "message": "Already in your applications: $T$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_follow_up": {
+    "message": "Reminder to follow up: $D$.",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_remind": {
+    "message": "Reminder on $D$",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_remind_due": {
+    "message": "Follow up today"
+  },
+  "trk_remind_done": {
+    "message": "Done"
+  },
+  "trk_remind_off": {
+    "message": "Remove"
+  },
+  "trk_remind_add": {
+    "message": "Add a reminder"
+  },
+  "trk_due_count": {
+    "message": "Applications to follow up today: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_col_reminder": {
+    "message": "Reminder"
+  },
+  "trk_remind_edit": {
+    "message": "Change"
   }
 }

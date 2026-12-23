@@ -990,10 +990,10 @@
     "message": "Mes candidatures"
   },
   "trk_intro": {
-    "message": "Chaque formulaire rempli par l'extension arrive ici. Glissez une carte d'une colonne à l'autre quand votre candidature avance. Cette liste reste sur cet ordinateur."
+    "message": "Les offres que vous enregistrez et les formulaires remplis par l'extension arrivent ici. Glissez une carte d'une colonne à l'autre quand votre candidature avance. Une candidature envoyée reçoit un rappel à 7 jours, que vous pouvez changer ou retirer. Cette liste reste sur cet ordinateur."
   },
   "trk_empty": {
-    "message": "Aucune candidature pour l'instant. Remplissez un formulaire avec l'extension, ou ajoutez-en une à la main."
+    "message": "Aucune candidature pour l'instant. Enregistrez une offre depuis le menu de l'extension, remplissez un formulaire, ou ajoutez-en une à la main."
   },
   "trk_export": {
     "message": "Exporter (CSV)"
@@ -1567,5 +1567,69 @@
   },
   "field_saved_answer": {
     "message": "Réponse mémorisée"
+  },
+  "trk_status_saved": {
+    "message": "À postuler"
+  },
+  "popup_save_job": {
+    "message": "Enregistrer cette offre"
+  },
+  "popup_saved": {
+    "message": "Enregistrée dans vos candidatures : $T$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_save_existed": {
+    "message": "Déjà dans vos candidatures : $T$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_follow_up": {
+    "message": "Rappel pour relancer : $D$.",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_remind": {
+    "message": "Rappel le $D$",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_remind_due": {
+    "message": "À suivre aujourd'hui"
+  },
+  "trk_remind_done": {
+    "message": "C'est fait"
+  },
+  "trk_remind_off": {
+    "message": "Retirer"
+  },
+  "trk_remind_add": {
+    "message": "Ajouter un rappel"
+  },
+  "trk_due_count": {
+    "message": "Candidatures à suivre aujourd'hui : $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_col_reminder": {
+    "message": "Rappel"
+  },
+  "trk_remind_edit": {
+    "message": "Modifier"
   }
 }

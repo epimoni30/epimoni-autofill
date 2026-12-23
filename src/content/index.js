@@ -456,6 +456,14 @@
     const render = () => {
       say.textContent = t(tracked.status === 'filled' ? 'panel_tracked' : 'panel_tracked_applied');
       sent.hidden = tracked.status !== 'filled';
+      if (tracked.status === 'applied' && tracked.remind_on)
+        say.textContent += ` ${t('panel_follow_up', [
+          // Read as a local date: `new Date('2026-12-30')` is midnight in London.
+          new Date(`${tracked.remind_on}T00:00`).toLocaleDateString(chrome.i18n.getUILanguage(), {
+            day: 'numeric',
+            month: 'long',
+          }),
+        ])}`;
     };
     const sent = document.createElement('button');
     sent.textContent = t('panel_mark_applied');
@@ -465,7 +473,7 @@
       'click',
       byUser(async () => {
         const res = await send({ type: 'app:applied' });
-        if (res.ok) tracked = { ...tracked, status: res.status };
+        if (res.ok) tracked = { ...tracked, status: res.status, remind_on: res.remind_on };
         render();
       }),
     );
@@ -830,6 +838,15 @@
         else if (msg.after === 'tailor') (page.ui?.runTailor || (() => panelNote('panel_no_advert')))();
       });
       respond({ ok: true });
+    }
+    // The popup's "Enregistrer cette offre": what the job is. Nothing is filled or sent.
+    if (msg?.type === 'job') {
+      const posting = page.advert();
+      respond(
+        posting.ok
+          ? { title: posting.title || document.title, company: posting.organisation, from_advert: true }
+          : { title: document.title },
+      );
     }
     return false;
   });

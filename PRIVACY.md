@@ -27,9 +27,9 @@ devices:
 
 - the CVs you type, import or bring over from epimoni30.com, and which one is active;
 - the suggestions you dismissed, so they are not offered again;
-- the list of applications the extension filled, and the ones you add by hand (the page's
+- the list of applications the extension filled, the jobs you save, and the ones you add by hand (the page's
   address, the job title and company when the page shows them or you type them, the dates, the
-  status and any note you add), which you can export or delete from the extension's "My
+  status, the reminder date and any note you add), which you can export or delete from the extension's "My
   applications" page;
 - the answers to open questions you chose to keep with "Remember my answers", with the wording
   of each question, which you can edit or delete from the "My answers" page. They are read from
@@ -155,9 +155,10 @@ appareils :
 
 - les CV saisis, importés ou récupérés depuis epimoni30.com, et celui qui est actif ;
 - les suggestions que vous avez écartées, pour ne pas les reproposer ;
-- la liste des candidatures remplies par l'extension, et de celles que vous ajoutez à la main
+- la liste des candidatures remplies par l'extension, des offres que vous enregistrez et de celles
+  que vous ajoutez à la main
   (l'adresse de la page, l'intitulé du poste et l'entreprise quand la page les affiche ou que
-  vous les saisissez, les dates, le statut et vos notes), que vous pouvez exporter ou supprimer
+  vous les saisissez, les dates, le statut, la date de rappel et vos notes), que vous pouvez exporter ou supprimer
   depuis la page « Mes candidatures » de l'extension ;
 - les réponses aux questions ouvertes que vous avez choisi de garder avec « Mémoriser mes
   réponses », avec l'intitulé de chaque question ; vous pouvez les corriger ou les supprimer sur la

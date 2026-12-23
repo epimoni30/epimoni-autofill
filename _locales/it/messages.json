@@ -990,10 +990,10 @@
     "message": "Le mie candidature"
   },
   "trk_intro": {
-    "message": "Ogni modulo compilato dall'estensione finisce qui. Trascina una scheda nella colonna successiva man mano che la candidatura avanza. Questo elenco resta su questo computer."
+    "message": "Gli annunci salvati e i moduli compilati dall'estensione finiscono qui. Trascini una scheda nella colonna successiva man mano che la candidatura avanza. Una candidatura inviata riceve un promemoria dopo 7 giorni, che può cambiare o rimuovere. Questo elenco resta su questo computer."
   },
   "trk_empty": {
-    "message": "Ancora nessuna candidatura. Compila un modulo con l'estensione o aggiungine una a mano."
+    "message": "Ancora nessuna candidatura. Salvi un annuncio dal menu dell'estensione, compili un modulo o ne aggiunga una a mano."
   },
   "trk_export": {
     "message": "Esporta (CSV)"
@@ -1566,5 +1566,69 @@
   },
   "field_saved_answer": {
     "message": "Risposta salvata"
+  },
+  "trk_status_saved": {
+    "message": "Da inviare"
+  },
+  "popup_save_job": {
+    "message": "Salva questo annuncio"
+  },
+  "popup_saved": {
+    "message": "Salvato nelle candidature: $T$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_save_existed": {
+    "message": "Già nelle candidature: $T$",
+    "placeholders": {
+      "t": {
+        "content": "$1"
+      }
+    }
+  },
+  "panel_follow_up": {
+    "message": "Promemoria per ricontattare: $D$.",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_remind": {
+    "message": "Promemoria: $D$",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_remind_due": {
+    "message": "Da seguire oggi"
+  },
+  "trk_remind_done": {
+    "message": "Fatto"
+  },
+  "trk_remind_off": {
+    "message": "Rimuovi"
+  },
+  "trk_remind_add": {
+    "message": "Aggiungi un promemoria"
+  },
+  "trk_due_count": {
+    "message": "Candidature da seguire oggi: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "trk_col_reminder": {
+    "message": "Promemoria"
+  },
+  "trk_remind_edit": {
+    "message": "Modifica"
   }
 }

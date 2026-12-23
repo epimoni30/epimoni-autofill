@@ -30,9 +30,11 @@ import {
   addApplication,
   applicationFor,
   clearApplications,
+  countDue,
   deleteApplication,
   listApplications,
   recordApplication,
+  saveJob,
   updateApplication,
 } from '../shared/applications.js';
 import {
@@ -217,6 +219,20 @@ chrome.runtime.onStartup.addListener(() => {
   syncSiteScripts().catch(() => {});
   syncOfferScript().catch(() => {});
 });
+
+/**
+ * How many reminders have come, on the toolbar icon. No alarm and no notification, so no extra
+ * permission: counted whenever this worker starts (with the browser, and on any page the
+ * extension works on) and whenever the list is read or changed.
+ */
+async function refreshBadge() {
+  try {
+    const due = await countDue();
+    await chrome.action.setBadgeBackgroundColor({ color: '#7c5cff' });
+    await chrome.action.setBadgeText({ text: due ? String(due) : '' });
+  } catch {}
+}
+refreshBadge();
 
 const EXTENSION_ORIGIN = chrome.runtime.getURL('');
 const fromExtensionPage = (sender) =>
@@ -437,19 +453,21 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
           cv_label: cvLabel,
           fields: msg.fields,
         });
-        respond(app ? { ok: true, id: app.id, status: app.status } : { ok: false });
+        respond(app ? { ok: true, id: app.id, status: app.status, remind_on: app.remind_on } : { ok: false });
         break;
       }
       case 'app:applied': {
         // "J'ai envoyé ma candidature", from the panel on that page. It only ever moves an
-        // application forward from "rempli": the user may have got further since.
+        // application forward from "enregistrée" or "remplie": the user may have got further since.
         const app = await applicationFor(sender.tab?.url || sender.url);
         if (!app) {
           respond({ ok: false });
           break;
         }
-        const next = app.status === 'filled' ? await updateApplication(app.id, { status: 'applied' }) : app;
-        respond({ ok: true, status: next.status });
+        const next = ['saved', 'filled'].includes(app.status)
+          ? await updateApplication(app.id, { status: 'applied' })
+          : app;
+        respond({ ok: true, status: next.status, remind_on: next.remind_on });
         break;
       }
       case 'app:add': {
@@ -459,11 +477,29 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         respond(app ? { ok: true, app } : { ok: false });
         break;
       }
+      case 'app:save': {
+        // From the popup only: the page in the active tab, kept for later without filling it.
+        const res = await saveJob({
+          url: msg.url,
+          title: msg.title,
+          company: msg.company,
+          fromAdvert: Boolean(msg.from_advert),
+        });
+        respond(res ? { ok: true, ...res } : { ok: false });
+        break;
+      }
+      case 'app:due':
+        respond({ due: await countDue() });
+        break;
       case 'app:list':
         respond({ apps: await listApplications() });
         break;
       case 'app:update':
-        respond({ ok: Boolean(await updateApplication(msg.id, { status: msg.status, note: msg.note })) });
+        {
+          const { id, status, note, remind_on } = msg;
+          const app = await updateApplication(id, { status, note, remind_on });
+          respond({ ok: Boolean(app), app });
+        }
         break;
       case 'app:delete':
         respond({ ok: await deleteApplication(msg.id) });
@@ -644,6 +680,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         respond((await handleEpimoni(msg, st, sender)) ?? { ok: false, error: 'unknown' });
       }
     }
+    if (/^(?:app:|forget$)/.test(msg?.type)) await refreshBadge();
   })().catch((e) => {
     // Storage full, a document it cannot read: without an answer the surface that asked waits
     // for ever ("writing…"), so a failure is said like any other refusal.
