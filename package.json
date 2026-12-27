@@ -41,8 +41,8 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "fast-check": "4.10.3",
-    "playwright": "^1.65.1"
+    "@biomejs/biome": "2.6.12",
+    "fast-check": "5.0.1",
+    "playwright": "^1.66.1"
   }
 }
